@@ -19,6 +19,11 @@ VM_HOST="${VM_HOST:-ubuntu@129.225.126.188}"
 VM_KEY="${VM_KEY:-/e/.ssh/ssh-shaho-shoily-2026-11-14.key}"
 CF_TOKEN_FILE="${CF_TOKEN_FILE:-/e/.ssh/cloudflare-token.txt}"
 CF_ZONE_NAME="${CF_ZONE_NAME:-stocksimulator.tech}"
+# Second host serving the same app (REDIRECT.md, Phase 2). Its zone also holds
+# live./dse.shahoriar.bd, so only this hostname is purged, never the whole zone.
+CF_ALIAS_TOKEN_FILE="${CF_ALIAS_TOKEN_FILE:-/e/.ssh/cloudflare-token_2.txt}"
+CF_ALIAS_ZONE_NAME="${CF_ALIAS_ZONE_NAME:-shahoriar.bd}"
+ALIAS_HOST="${ALIAS_HOST:-stocksimulator.shahoriar.bd}"
 SITE_URL="${SITE_URL:-https://www.stocksimulator.tech}"
 REMOTE_ROOT="stocksimulator-web/releases"
 
@@ -140,22 +145,31 @@ REMOTE
 
 [ "$STAGE_ONLY" = 1 ] && exit 0
 
-# ── 6. Purge the Cloudflare cache (token is read, never printed) ─────────────
-if [ -f "$CF_TOKEN_FILE" ]; then
-  token="$(tr -d '\r\n ' < "$CF_TOKEN_FILE")"
-  zone="$(curl -s -H "Authorization: Bearer $token" \
-    "https://api.cloudflare.com/client/v4/zones?name=$CF_ZONE_NAME" \
-    | sed -n 's/.*"result":\[{"id":"\([a-f0-9]*\)".*/\1/p')"
-  if [ -n "$zone" ]; then
-    curl -s -X POST -H "Authorization: Bearer $token" -H "Content-Type: application/json" \
-      --data '{"purge_everything":true}' \
-      "https://api.cloudflare.com/client/v4/zones/$zone/purge_cache" \
-      | grep -q '"success":true' && echo "Cloudflare cache purged." || echo "Cloudflare purge FAILED - purge it by hand." >&2
-  else
-    echo "Could not resolve the Cloudflare zone - purge the cache by hand." >&2
+# ── 6. Purge the Cloudflare cache (tokens are read, never printed) ───────────
+# cf_purge <token file> <zone name> <json body> <label>
+cf_purge() {
+  local token_file="$1" zone_name="$2" body="$3" label="$4" token zone
+  if [ ! -f "$token_file" ]; then
+    echo "No Cloudflare token file for $label - purge it by hand." >&2
+    return 0
   fi
-else
-  echo "No Cloudflare token file - purge the cache by hand." >&2
-fi
+  token="$(tr -d '\r\n ' < "$token_file")"
+  zone="$(curl -s -H "Authorization: Bearer $token" \
+    "https://api.cloudflare.com/client/v4/zones?name=$zone_name" \
+    | sed -n 's/.*"result":\[{"id":"\([a-f0-9]*\)".*/\1/p')"
+  if [ -z "$zone" ]; then
+    echo "Could not resolve the Cloudflare zone for $label - purge it by hand." >&2
+    return 0
+  fi
+  curl -s -X POST -H "Authorization: Bearer $token" -H "Content-Type: application/json" \
+    --data "$body" \
+    "https://api.cloudflare.com/client/v4/zones/$zone/purge_cache" \
+    | grep -q '"success":true' && echo "Cloudflare cache purged ($label)." \
+    || echo "Cloudflare purge FAILED for $label - purge it by hand." >&2
+}
+
+cf_purge "$CF_TOKEN_FILE" "$CF_ZONE_NAME" '{"purge_everything":true}' "$CF_ZONE_NAME"
+cf_purge "$CF_ALIAS_TOKEN_FILE" "$CF_ALIAS_ZONE_NAME" "{\"hosts\":[\"$ALIAS_HOST\"]}" "$ALIAS_HOST"
 
 echo "Public check: $(curl -s -o /dev/null -m 20 -w '%{http_code}' -A 'Mozilla/5.0' "$SITE_URL/")"
+echo "Alias check ($ALIAS_HOST): $(curl -s -o /dev/null -m 20 -w '%{http_code}' -A 'Mozilla/5.0' "https://$ALIAS_HOST/")"
