@@ -98,7 +98,7 @@ These are static files or external systems. Status as of 2026-11-28.
 | **Meta app (Log in with Facebook)** | developers.facebook.com → the StockSimulatorBD app | App domains (add new host now, additive). Privacy policy / Terms / Data deletion URLs move on switch day (Phase 3). Dead policy URLs = Meta can restrict the app. |
 | Email sign-in links | Firebase authorized domains | Covered by the row above. Links emailed before the switch still point at the old host and work during the Phase 4 hold. |
 | Sync triggers | cron-job.org, 4 jobs (inventoried 2026-11-28, all `https://www.stocksimulator.tech/...`): **StockSimulatorBD - Category Sync** `/api/category-sync` (daily 10:15), **LankaBangla Sector Sync** `/api/lanka-sector-sync` (Mondays 10:20), **StockSimulatorBD Price Failsafe** `/api/price-failsafe-sync` (from 10:00 on trading days), **StockSimulator DSE Scraper** `/api/stock-sync` (from 10:00 on trading days). `price-feed` on the scraper VPS writes prices directly and is not domain-bound. | Edit all four URLs to the new host the same day as the redirect flip. Silent breakage otherwise. |
-| Google Search Console | console | **Done 2026-11-28:** `shahoriar.bd` Domain property + `stocksimulator.shahoriar.bd` URL-prefix property. Change of Address on switch day (Phase 3). |
+| Google Search Console | console | **Done 2026-11-28:** `shahoriar.bd` Domain property + `stocksimulator.shahoriar.bd` Domain property; `https://www.stocksimulator.tech/` URL-prefix property added for the move. Change of Address on switch day (Phase 3). |
 | Bing Webmaster Tools | console | **Done 2026-11-28:** `shahoriar.bd` site added next to `stocksimulator.tech`. Use **Site Move** on switch day. Bing also feeds ChatGPT search and Copilot. |
 | Contentful | Settings → Webhooks → revalidate webhook URL | Blog publishes stop revalidating and stop pinging IndexNow if missed. |
 | IndexNow key file | `public/d05b525162794ca2b873dfa47648be57.txt` | Already served on the new host too (same app). `keyLocation` and submitted URLs must share a host, so after the switch submissions must use the new host. See `lib/indexNow.ts`. |
@@ -150,7 +150,7 @@ What was done, so nobody repeats it:
    no FedCM; use Chrome or Edge.)
 6. `proxy.ts` `ALLOWED_ORIGINS` already includes the new host (API CORS).
 7. **Google Search Console**: `shahoriar.bd` added as a Domain property and
-   `https://stocksimulator.shahoriar.bd/` as a URL-prefix property. They will
+   `stocksimulator.shahoriar.bd` as its own Domain property. They will
    show almost nothing until Phase 3, which is expected.
 8. **Cloudflare purge on deploy**: `E:\.ssh\cloudflare-token_2.txt` (long-lived,
    Zone Read + Cache Purge on `shahoriar.bd`). `scripts/deploy-vm.sh` purges the
@@ -159,14 +159,19 @@ What was done, so nobody repeats it:
 9. **Bing Webmaster Tools**: `shahoriar.bd` added (its numbers so far are the
    other `shahoriar.bd` sites, not this app).
 10. **Sync triggers inventoried**: the four cron-job.org jobs in the table above.
+11. **Change of Address path checked**: the `stocksimulator.tech` Domain
+    property cannot start a move (it is still the target of an old move from
+    `skilldash.live`, a domain no longer owned). The URL-prefix property
+    `https://www.stocksimulator.tech/` (added 2026-11-28) shows the normal
+    Change of address form, so the move is started from there in Phase 3.
 
 ### Phase 2: what is still open
 
 - **Meta app**: App settings → Basic → App domains: add `stocksimulator.shahoriar.bd`
   next to `stocksimulator.tech` (additive). Do **not** change the policy URLs yet.
-- **Export Search Console data** from the old property (Performance, last 16
-  months: queries, pages, countries). That property becomes inaccessible when
-  the domain lapses.
+- **Search Console export**: done 2026-11-28 (Performance on Search and
+  Generative AI features, kept outside the repo). Export again just before
+  Phase 3 for the latest weeks.
 
 ## Phase 2b: tell users (about 3 weeks before Phase 3)
 
@@ -221,8 +226,12 @@ every one of them 301s to the same path on the new host afterwards.
    rely on it: once the domain lapses this silently stops price/category sync.
 5. **Contentful** → Settings → Webhooks: revalidate webhook target → new host
    (`app/api/contentful/revalidate/route.ts`).
-6. **Google Search Console** → old property → Settings → **Change of Address** →
-   the new property. It validates the homepage redirect. Then submit the new
+6. **Google Search Console** → the `https://www.stocksimulator.tech/`
+   **URL-prefix** property (not the Domain property, which an old
+   skilldash.live move blocks; see Phase 2 item 11) → Settings → **Change of
+   address** → select `stocksimulator.shahoriar.bd` → Validate & update. The
+   form on the new property's own Settings page is for moving *away from* it;
+   don't use it. It validates the homepage redirect. Then submit the new
    `sitemap.xml` in the new property, and **keep the old sitemap submitted** in
    the old property for a few weeks: it makes Google recrawl the old URLs and
    see the 301s faster.
