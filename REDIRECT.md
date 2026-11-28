@@ -95,7 +95,7 @@ These are static files or external systems. Status as of 2026-11-28.
 | Firebase auth handler domain | `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` (+ the `/__/auth` rewrite in `next.config.mjs`) | Currently `skilldash-c588d.firebaseapp.com`, so it is **not** tied to the site host and needs no change on switch day. Only if it is ever moved to the site host (see `docs/login-facebook-and-in-app-browsers.md`) does it have to move with the domain. |
 | Google OAuth redirect URI | Google Cloud Console → OAuth client → **Authorized redirect URIs** | Only `https://skilldash-c588d.firebaseapp.com/__/auth/handler` is needed while the auth domain above is `firebaseapp.com`. No change. |
 | GitHub OAuth app | GitHub → Developer settings → OAuth Apps → callback URL | Points at the `firebaseapp.com` handler, so no change while the auth domain stays there. Google, Facebook and GitHub sign-in were all tested working on the new host on 2026-11-28. |
-| **Meta app (Log in with Facebook)** | developers.facebook.com → the StockSimulatorBD app | App domains (add new host now, additive). Privacy policy / Terms / Data deletion URLs move on switch day (Phase 3). Dead policy URLs = Meta can restrict the app. |
+| **Meta app (Log in with Facebook)** | developers.facebook.com → the StockSimulatorBD app | **App domains done 2026-11-28** (both hosts listed). Privacy policy / Terms / Data deletion URLs move on switch day (Phase 3). Dead policy URLs = Meta can restrict the app. |
 | Email sign-in links | Firebase authorized domains | Covered by the row above. Links emailed before the switch still point at the old host and work during the Phase 4 hold. |
 | Sync triggers | cron-job.org, 4 jobs (inventoried 2026-11-28, all `https://www.stocksimulator.tech/...`): **StockSimulatorBD - Category Sync** `/api/category-sync` (daily 10:15), **LankaBangla Sector Sync** `/api/lanka-sector-sync` (Mondays 10:20), **StockSimulatorBD Price Failsafe** `/api/price-failsafe-sync` (from 10:00 on trading days), **StockSimulator DSE Scraper** `/api/stock-sync` (from 10:00 on trading days). `price-feed` on the scraper VPS writes prices directly and is not domain-bound. | Edit all four URLs to the new host the same day as the redirect flip. Silent breakage otherwise. |
 | Google Search Console | console | **Done 2026-11-28:** `shahoriar.bd` Domain property + `stocksimulator.shahoriar.bd` Domain property; `https://www.stocksimulator.tech/` URL-prefix property added for the move. Change of Address on switch day (Phase 3). |
@@ -122,7 +122,7 @@ a legitimate update.
 
 ---
 
-## Phase 2: stand up the new domain (DONE 2026-11-28, except the open items)
+## Phase 2: stand up the new domain (DONE 2026-11-28)
 
 What was done, so nobody repeats it:
 
@@ -164,11 +164,14 @@ What was done, so nobody repeats it:
     `skilldash.live`, a domain no longer owned). The URL-prefix property
     `https://www.stocksimulator.tech/` (added 2026-11-28) shows the normal
     Change of address form, so the move is started from there in Phase 3.
+12. **Meta app**: App domains now list `stocksimulator.tech` and
+    `stocksimulator.shahoriar.bd`. Privacy policy, Terms and the data deletion
+    URL (`/policy#data-deletion`) still point at www and move in Phase 3.
 
 ### Phase 2: what is still open
 
-- **Meta app**: App settings → Basic → App domains: add `stocksimulator.shahoriar.bd`
-  next to `stocksimulator.tech` (additive). Do **not** change the policy URLs yet.
+Nothing blocking. One reminder:
+
 - **Search Console export**: done 2026-11-28 (Performance on Search and
   Generative AI features, kept outside the repo). Export again just before
   Phase 3 for the latest weeks.
