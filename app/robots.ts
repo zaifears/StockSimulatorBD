@@ -17,6 +17,10 @@ export default function robots(): MetadataRoute.Robots {
   // Google finds it; if robots.txt blocks the fetch, Google can't read the
   // page's noindex tag and reports "Indexed, though blocked by robots.txt".
   // It must stay crawlable and carry noindex (see app/auth/layout.tsx).
+  //
+  // /_next/ is deliberately NOT disallowed either. Google renders pages with the
+  // JS/CSS chunks under /_next/static/; blocking them made Googlebot see every
+  // page unstyled and without its client-rendered parts.
   const allow = [
     '/',
     '/about-us',
@@ -39,7 +43,6 @@ export default function robots(): MetadataRoute.Robots {
     '/coins/',
     '/portfolio',
     '/portfolio/',
-    '/_next/',
     '/trade',
     '/trade/',
   ];

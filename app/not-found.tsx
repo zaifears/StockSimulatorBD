@@ -1,7 +1,13 @@
-'use client';
-
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import React from 'react';
+
+// Overrides the root layout's `robots: index, follow`, which otherwise rendered
+// next to Next's own noindex and gave 404 pages two conflicting robots tags.
+export const metadata: Metadata = {
+  title: 'Page Not Found | StockSimulatorBD',
+  robots: { index: false, follow: true },
+};
 
 export default function NotFound() {
   return (

@@ -33,11 +33,9 @@ StockSimulatorBD (${SITE_URL}) is an educational paper-trading platform designed
 
 ## Core Resources
 - [Home](${absoluteUrl('/')}): Main simulator portal, interactive features, and market overview
-- [Trade Simulator](${absoluteUrl('/trade')}): Risk-free DSE paper-trading terminal with virtual funds
-- [Stock Directory](${absoluteUrl('/stocks')}): Directory of 400+ DSE equities with price charts & analytics
+- [Stock Directory](${absoluteUrl('/stocks')}): Directory of 400+ DSE-listed securities (300+ companies plus mutual funds and corporate bonds) with price charts & analytics
 - [Blog & Guides](${absoluteUrl('/blog')}): Educational articles on BO accounts, trading guides, and market analysis
 - [Boss Tier](${absoluteUrl('/boss')}): Advanced trader tier featuring Portfolio Risk Radar and sector exposure
-- [Coins & Balance](${absoluteUrl('/coins')}): Virtual coin management and paper balance recharge
 - [About Us](${absoluteUrl('/about-us')}): Mission, background, and platform development
 - [Privacy & Policy](${absoluteUrl('/policy')}): Terms of use, privacy commitments, and virtual currency disclaimers
 - [Full LLM Specification](${absoluteUrl('/llms-full.txt')}): Comprehensive technical context and entity dictionary
@@ -80,7 +78,9 @@ export async function generateLlmsFullTxt(): Promise<string> {
   const isMigrated = SITE_URL.includes('shahoriar.bd');
   const migrationHeader = isMigrated
     ? `\n### DOMAIN MIGRATION STATUS\nActive Canonical: ${SITE_URL}\nFormer Domain: https://www.stocksimulator.tech (Permanently 301-redirected)\n`
-    : `\n### CANONICAL DOMAIN\nCanonical Origin: ${SITE_URL}\nTarget Future Origin: https://stocksimulator.shahoriar.bd\n`;
+    : `\n### CANONICAL DOMAIN\nCanonical Origin: ${SITE_URL}\n`;
+  // No "future origin" is announced before the move: answer engines would cite or
+  // probe a host that isn't the canonical one yet. REDIRECT.md covers the switch.
 
   const topSet = new Set(TOP_STATIC_DSE_SYMBOLS);
   const prioritizedStocks = [

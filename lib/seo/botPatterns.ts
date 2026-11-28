@@ -52,7 +52,7 @@ export function identifyCrawlerBot(userAgent: string | null | undefined): BotCra
 
 /**
  * Checks whether a requested path is allowed by robots.ts policy.
- * /trade, /api/, /admin/, /profile/, /coins/, /_next/ are disallowed.
+ * /trade, /api/, /admin/, /profile/, /coins/, /portfolio/ are disallowed (keep in step with app/robots.ts).
  * /auth is crawlable on purpose: it serves noindex, which Google can only read if it may fetch it.
  */
 export function isPathRobotsAllowed(path: string): boolean {
@@ -63,7 +63,7 @@ export function isPathRobotsAllowed(path: string): boolean {
     '/admin/',
     '/profile/',
     '/coins/',
-    '/_next/',
+    '/portfolio',
   ];
   return !disallowedPrefixes.some((prefix) => path.startsWith(prefix));
 }
