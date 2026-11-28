@@ -70,7 +70,46 @@ async function fetchLankaPrices(): Promise<unknown[]> {
   return stocks;
 }
 
+// gRPC status codes Firestore uses for transient, retry-worthy failures:
+// 4 DEADLINE_EXCEEDED, 8 RESOURCE_EXHAUSTED, 10 ABORTED, 14 UNAVAILABLE.
+const TRANSIENT_FIRESTORE_CODES = new Set([4, 8, 10, 14]);
+
+function isTransientFirestoreError(err: unknown): boolean {
+  const code = (err as { code?: unknown } | null)?.code;
+  return typeof code === 'number' && TRANSIENT_FIRESTORE_CODES.has(code);
+}
+
+// One extra attempt after a short pause. The Admin SDK already retries
+// internally; this covers the brief Google-side blips that outlast those.
+async function withFirestoreRetry<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    if (!isTransientFirestoreError(err)) throw err;
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    return fn();
+  }
+}
+
 export async function GET(request: NextRequest) {
+  try {
+    return await handleFailsafe(request);
+  } catch (err: any) {
+    // A Firestore outage is not a bug in this route: report it as 503 so the
+    // cron log reads "upstream unavailable" rather than a crash.
+    if (isTransientFirestoreError(err)) {
+      console.warn(`[price-failsafe-sync] Firestore unavailable (code ${err.code}): ${err.details ?? err.message}`);
+      return NextResponse.json(
+        { success: false, action: 'firestore-unavailable', error: err.details ?? err.message },
+        { status: 503 }
+      );
+    }
+    console.error('[price-failsafe-sync] Unexpected error:', err);
+    return NextResponse.json({ success: false, error: err?.message || 'Internal error' }, { status: 500 });
+  }
+}
+
+async function handleFailsafe(request: NextRequest): Promise<NextResponse> {
   // ── Auth ──────────────────────────────────────────────────────────────────
   const authResult = verifyCronSecret(request);
   if (!authResult.ok) {
@@ -98,7 +137,9 @@ export async function GET(request: NextRequest) {
   const now = new Date();
   const nowIso = now.toISOString();
 
-  const [latestSnap, statusSnap] = await Promise.all([latestRef.get(), statusRef.get()]);
+  const [latestSnap, statusSnap] = await withFirestoreRetry(() =>
+    Promise.all([latestRef.get(), statusRef.get()])
+  );
   const latestData = latestSnap.exists ? latestSnap.data() : undefined;
   const status: FailsafeStatus = statusSnap.exists ? (statusSnap.data() as FailsafeStatus) : {};
 
