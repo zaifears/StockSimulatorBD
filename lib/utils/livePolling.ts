@@ -21,9 +21,9 @@ const DHAKA_OFFSET_MS = 6 * 60 * 60 * 1000; // UTC+6, no DST
 
 export const FAST_POLL_SECS = 20;
 export const SLOW_POLL_SECS = 180;
-/** Fast polling window, 09:45–14:30 Dhaka (minutes of the day). */
+/** Fast polling window, 09:45–14:40 Dhaka (minutes of the day). */
 const POLL_WINDOW_START = 9 * 60 + 45;
-const POLL_WINDOW_END = 14 * 60 + 30;
+const POLL_WINDOW_END = 14 * 60 + 40;
 /** On a calendar trading day with no data yet today, poll fast until 10:30, then assume DSE isn't opening. */
 const NO_DATA_GRACE_END = 10 * 60 + 30;
 
@@ -41,10 +41,10 @@ export function dhakaDateKeyOf(date: Date): string {
   return new Date(date.getTime() + DHAKA_OFFSET_MS).toISOString().slice(0, 10);
 }
 
-/** The trade route's session clock, 10:00–14:15 Dhaka (lib/utils/marketHours.ts). */
+/** The trade route's session clock, 10:00–14:20:59 Dhaka (lib/utils/marketHours.ts). */
 export function inSessionClock(now: Date = new Date()): boolean {
   const m = dhakaMinuteOfDay(now);
-  return m >= 600 && m < 855;
+  return m >= 600 && m <= 860;
 }
 
 /** The calendar's guess: a weekday (or special working Saturday) that isn't a listed holiday. */

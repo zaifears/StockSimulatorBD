@@ -159,7 +159,7 @@ export async function POST(req: NextRequest) {
     if (!marketState.open) {
       console.warn(`[trade] Rejected: market closed (${marketState.reason})`);
       return NextResponse.json(
-        { success: false, error: 'Market is closed. Orders are only allowed during market hours (10:00 AM - 2:15 PM).' },
+        { success: false, error: 'Market is closed. Orders are only allowed during market hours (10:00 AM - 2:20 PM).' },
         { status: 400 }
       );
     }

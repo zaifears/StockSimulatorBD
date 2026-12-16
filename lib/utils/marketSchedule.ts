@@ -27,7 +27,7 @@ export interface NextMarketSession {
  * Handles:
  * - Current trading day before 10:00 AM Dhaka (opens today at 10:00 AM)
  * - Current trading day during trading hours (next open is tomorrow 10:00 AM or next valid day)
- * - Current trading day after 14:15 Dhaka (next open is tomorrow or next valid day)
+ * - Current trading day after 14:20 Dhaka (next open is tomorrow or next valid day)
  * - Weekends: Friday & Saturday (next open is Sunday at 10:00 AM)
  * - Public and Islamic holidays (skips forward until a valid trading day is found)
  *
@@ -55,7 +55,7 @@ export function getNextMarketOpen(now: Date = new Date(), holidays: string[] = [
   const isTradingDay = (dayOfWeek !== 5 && dayOfWeek !== 6) || isSpecialWorkingDay(todayStr);
   const isHolidayToday = holidaySet.has(todayStr);
 
-  // Market session is 10:00 to 14:15 Dhaka time (04:00 to 08:15 UTC)
+  // Market session is 10:00 to 14:20 Dhaka time (04:00 to 08:20 UTC)
   const beforeOpening = curHour < 10;
 
   let targetYear = curYear;
@@ -94,8 +94,8 @@ export function getNextMarketOpen(now: Date = new Date(), holidays: string[] = [
 
   // 10:00 AM Dhaka is 04:00:00 UTC
   const nextOpenUtc = new Date(Date.UTC(targetYear, targetMonth, targetDate, 4, 0, 0));
-  // 14:15 PM Dhaka is 08:15:00 UTC (session length = 4 hours 15 minutes)
-  const nextCloseUtc = new Date(Date.UTC(targetYear, targetMonth, targetDate, 8, 15, 0));
+  // 14:20 PM Dhaka is 08:20:00 UTC (session length = 4 hours 20 minutes)
+  const nextCloseUtc = new Date(Date.UTC(targetYear, targetMonth, targetDate, 8, 20, 0));
 
   const diffMs = Math.max(0, nextOpenUtc.getTime() - now.getTime());
   const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
@@ -158,7 +158,7 @@ export interface CalendarEventOptions {
  */
 export function createGoogleCalendarUrl(options: CalendarEventOptions): string {
   const { nextOpenUtc, nextCloseUtc } = options;
-  const endUtc = nextCloseUtc || new Date(nextOpenUtc.getTime() + (4 * 60 + 15) * 60 * 1000);
+  const endUtc = nextCloseUtc || new Date(nextOpenUtc.getTime() + (4 * 60 + 20) * 60 * 1000);
 
   const startStr = formatUtcToCalendarStr(nextOpenUtc);
   const endStr = formatUtcToCalendarStr(endUtc);
@@ -185,7 +185,7 @@ export function createGoogleCalendarUrl(options: CalendarEventOptions): string {
  */
 export function generateIcsContent(options: CalendarEventOptions): string {
   const { nextOpenUtc, nextCloseUtc, leadMinutes = 15, isRecurring = false } = options;
-  const endUtc = nextCloseUtc || new Date(nextOpenUtc.getTime() + (4 * 60 + 15) * 60 * 1000);
+  const endUtc = nextCloseUtc || new Date(nextOpenUtc.getTime() + (4 * 60 + 20) * 60 * 1000);
 
   const startStr = formatUtcToCalendarStr(nextOpenUtc);
   const endStr = formatUtcToCalendarStr(endUtc);

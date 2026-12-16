@@ -191,7 +191,7 @@ export const useSimulator = () => {
   // updates about every 2 min, so 20 s polling during the session is plenty.
   // Fallbacks, so a dead or stale price-feed never freezes prices:
   //   - snapshot unset / failing (3 failures pause it for 10 min) → Firestore
-  //   - snapshot older than 6 min inside the 10:00–14:15 session clock (price-feed
+  //   - snapshot older than 6 min inside the 10:00–14:20 session clock (price-feed
   //     stopped writing and stock-sync took over Firestore) → Firestore, at most
   //     every 3 min
   //   - after a PRICE_MOVED trade rejection → Firestore straight away (the same
@@ -476,7 +476,7 @@ export const useSimulator = () => {
     
     const dateStr = `${bdTime.getUTCFullYear()}-${String(bdTime.getUTCMonth() + 1).padStart(2, '0')}-${String(bdTime.getUTCDate()).padStart(2, '0')}`;
 
-    const withinHours = hour >= 10 && (hour < 14 || (hour === 14 && minute <= 15));
+    const withinHours = hour >= 10 && (hour < 14 || (hour === 14 && minute <= 20));
     if (!withinHours) return false;
 
     // DSE's own "Market Status", captured by api/market_sync.py off the same
@@ -513,7 +513,7 @@ export const useSimulator = () => {
 
     if (!isMarketOpen()) {
       setTransactionStatus('error');
-      setTransactionMessage('Market is closed. Orders are only allowed during market hours (10:00 AM - 2:15 PM).');
+      setTransactionMessage('Market is closed. Orders are only allowed during market hours (10:00 AM - 2:20 PM).');
       throw new Error('Market Closed');
     }
 

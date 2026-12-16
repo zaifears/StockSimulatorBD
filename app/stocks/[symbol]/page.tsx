@@ -274,7 +274,7 @@ export default async function StockDetailsPage({ params }: StockPageProps) {
     },
     {
       q: `Can I practice trading ${stock.symbol} without real money?`,
-      a: `Yes. StockSimulatorBD lets you buy and sell ${stock.symbol} using a virtual balance. Orders follow the same rules the real market applies, including authentic DSE trading hours (10:00 to 14:15 BST), T+2/T+3 settlement lots (by market category) and a 0.40% commission, but no real money is ever involved and the balance cannot be withdrawn.`,
+      a: `Yes. StockSimulatorBD lets you buy and sell ${stock.symbol} using a virtual balance. Orders follow the same rules the real market applies, including authentic DSE trading hours (10:00 to 14:20 BST), T+2/T+3 settlement lots (by market category) and a 0.40% commission, but no real money is ever involved and the balance cannot be withdrawn.`,
     },
     {
       q: `Do I need a BO account to analyze or trade ${stock.symbol} here?`,
@@ -282,7 +282,7 @@ export default async function StockDetailsPage({ params }: StockPageProps) {
     },
     {
       q: `When can I trade ${stock.symbol}?`,
-      a: `The Dhaka Stock Exchange trades Sunday to Thursday from 10:00 to 14:15 Bangladesh Standard Time (BST) and is closed on Friday, Saturday and public holidays. The simulator enforces the same schedule, so ${stock.symbol} orders are only accepted while the real market is open.`,
+      a: `The Dhaka Stock Exchange trades Sunday to Thursday from 10:00 to 14:20 Bangladesh Standard Time (BST) and is closed on Friday, Saturday and public holidays. The simulator enforces the same schedule, so ${stock.symbol} orders are only accepted while the real market is open.`,
     },
   ];
 
@@ -362,7 +362,7 @@ export default async function StockDetailsPage({ params }: StockPageProps) {
   const tradingRules = [
     { label: 'Exchange', value: 'DSE' },
     { label: 'Ticker', value: stock.symbol },
-    { label: 'Trading hours', value: '10:00 to 14:15' },
+    { label: 'Trading hours', value: '10:00 to 14:20' },
     { label: 'Settlement', value: formatSettlement(getSettlementDays(fundamentals?.category)) },
     { label: 'Commission', value: '0.40%' },
     { label: 'Practice balance', value: '৳10,000' },

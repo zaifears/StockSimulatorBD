@@ -174,7 +174,7 @@ export default function MarketCalendar({ holidays }: MarketCalendarProps) {
           <ul className="space-y-3 text-sm text-gray-600 dark:text-gray-400 px-5 pb-5">
             <li className="flex gap-2 items-start">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 shrink-0"></span>
-              Trading hours: 10:00 AM - 2:15 PM (Sun-Thu).
+              Trading hours: 10:00 AM - 2:20 PM (Sun-Thu).
             </li>
             <li className="flex gap-2 items-start">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shrink-0"></span>

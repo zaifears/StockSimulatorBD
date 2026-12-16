@@ -49,7 +49,7 @@ Individual stock pages are available at \`${absoluteUrl('/stocks')}/[symbol]\` (
 - Interactive candlestick price history chart and risk-free DSE paper trading panel
 
 ## Key Market Facts & Quick Reference
-- **DSE Trading Hours**: Continuous trading session runs Sunday through Thursday from 10:00 AM to 2:15 PM BST (UTC+6). Post-closing session runs from 2:15 PM to 2:30 PM BST. The exchange is closed on Friday, Saturday, and officially gazetted Bangladesh holidays.
+- **DSE Trading Hours**: Continuous trading session runs Sunday through Thursday from 10:00 AM to 2:20 PM BST (UTC+6). Post-closing session runs from 2:20 PM to 2:30 PM BST. The exchange is closed on Friday, Saturday, and officially gazetted Bangladesh holidays.
 - **Is DSE Open Today/Tomorrow**: Open on regular weekdays (Sun–Thu) excluding public holidays. Enforced in real time by StockSimulatorBD.
 - **BO Account (Beneficiary Owner)**: An electronic share account with CDBL (Central Depository Bangladesh Limited) through a registered DSE broker. Annual fee is ৳450. Max 2 accounts per person (1 individual + 1 joint). Can be opened 100% online with NID, photo, bank cheque, and nominee details.
 - **Best Brokerage Houses in Bangladesh**: LankaBangla Securities, BRAC EPL Stock Brokerage, IDLC Securities, City Brokerage, and EBL Securities. Broker commissions range from 0.30% to 0.50% (simulated as 0.40% on StockSimulatorBD).
@@ -126,7 +126,7 @@ StockSimulatorBD was created to address the gap in Bangladesh's financial educat
   - Lifetime commission audit
 
 ## 4. DSE Trading Hours, Schedule & Key Rules (Asia/Dhaka BST)
-- Market Status & Schedule: Sunday to Thursday, 10:00 AM to 2:15 PM BST (UTC+6) continuous trading session, followed by 2:15 PM to 2:30 PM post-closing session.
+- Market Status & Schedule: Sunday to Thursday, 10:00 AM to 2:20 PM BST (UTC+6) continuous trading session, followed by 2:20 PM to 2:30 PM post-closing session.
 - Weekly Holidays: Friday and Saturday (exchange closed).
 - Market Holidays: Officially gazetted Bangladesh national and religious holidays.
 - Settlement: T+2 for categories A, B, G and N; T+3 for category Z. Shares bought on day T unlock for sale on the second (or, for Z, third) trading day after T. Friday, Saturday and public holidays are skipped.

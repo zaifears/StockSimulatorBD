@@ -15,7 +15,7 @@ const SITE = SITE_URL;
 export async function generateMetadata(): Promise<Metadata> {
   const defaultTitle = 'StockSimulatorBD: DSE Trading Simulator & Market Practice';
   const defaultDescription =
-    'Free paper trading simulator for the Dhaka Stock Exchange. Practice DSE share trading with live prices, real market hours (Sun–Thu 10:00–14:15), T+2/T+3 settlement and virtual money.';
+    'Free paper trading simulator for the Dhaka Stock Exchange. Practice DSE share trading with live prices, real market hours (Sun–Thu 10:00–14:20), T+2/T+3 settlement and virtual money.';
 
   const resolved = await resolvePageMetadata('/', defaultTitle, defaultDescription);
 
@@ -36,7 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const floorRules = [
-  { label: 'Trading hours', value: '10:00 to 14:15', note: 'Dhaka time. Orders outside this window are blocked.' },
+  { label: 'Trading hours', value: '10:00 to 14:20', note: 'Dhaka time. Orders outside this window are blocked.' },
   { label: 'Trading days', value: 'Sun to Thu', plain: true, note: 'Closed on Friday, Saturday and public holidays.' },
   { label: 'Settlement', value: 'T+2 or T+3', note: 'Categories A, B, G and N can be sold two trading days after purchase. Category Z takes three.' },
   { label: 'Commission', value: '0.40%', note: 'Taken on every order, the way a broker would take it.' },
@@ -70,15 +70,15 @@ const steps = [
 const faqs = [
   {
     q: 'Is DSE open today? What are the trading hours and schedule?',
-    a: 'The Dhaka Stock Exchange (DSE) is open for trading Sunday through Thursday from 10:00 AM to 2:15 PM Bangladesh Standard Time (BST). The market is closed on Fridays, Saturdays, and official Bangladesh public holidays. StockSimulatorBD enforces these exact market hours in real time.',
+    a: 'The Dhaka Stock Exchange (DSE) is open for trading Sunday through Thursday from 10:00 AM to 2:20 PM Bangladesh Standard Time (BST). The market is closed on Fridays, Saturdays, and official Bangladesh public holidays. StockSimulatorBD enforces these exact market hours in real time.',
   },
   {
     q: 'What are the official DSE trading sessions and market schedule?',
-    a: 'The DSE trading schedule consists of: 1) Continuous Trading Session from 10:00 AM to 2:15 PM BST, and 2) Post-Closing Session from 2:15 PM to 2:30 PM BST (orders match at the day’s closing price only). Trading takes place Sunday through Thursday. DSE is closed on Fridays, Saturdays, and gazetted national holidays.',
+    a: 'The DSE trading schedule consists of: 1) Continuous Trading Session from 10:00 AM to 2:20 PM BST, and 2) Post-Closing Session from 2:20 PM to 2:30 PM BST (orders match at the day’s closing price only). Trading takes place Sunday through Thursday. DSE is closed on Fridays, Saturdays, and gazetted national holidays.',
   },
   {
     q: 'Is DSE open tomorrow?',
-    a: 'The Dhaka Stock Exchange is open tomorrow if tomorrow falls on a regular trading day (Sunday through Thursday) and is not a gazetted national or religious holiday in Bangladesh. Trading hours run from 10:00 AM to 2:15 PM BST.',
+    a: 'The Dhaka Stock Exchange is open tomorrow if tomorrow falls on a regular trading day (Sunday through Thursday) and is not a gazetted national or religious holiday in Bangladesh. Trading hours run from 10:00 AM to 2:20 PM BST.',
   },
   {
     q: 'What is a BO account and how to open one in Bangladesh?',
@@ -130,7 +130,7 @@ const faqs = [
   },
   {
     q: 'What are the DSE trading hours?',
-    a: 'The Dhaka Stock Exchange trades Sunday to Thursday, from 10:00 to 14:15 Bangladesh time, and is closed on Friday, Saturday and public holidays. The simulator enforces the same schedule, so you cannot buy or sell outside it.',
+    a: 'The Dhaka Stock Exchange trades Sunday to Thursday, from 10:00 to 14:20 Bangladesh time, and is closed on Friday, Saturday and public holidays. The simulator enforces the same schedule, so you cannot buy or sell outside it.',
   },
   {
     q: 'What is T+2 settlement?',
@@ -209,7 +209,7 @@ const webAppSchema = {
   keywords:
     'DSE paper trading simulator, Bangladesh stock market simulator, stock market game Bangladesh, Dhaka Stock Exchange demo trading, virtual share trading BD',
   description:
-    'StockSimulatorBD is Bangladesh’s free paper trading simulator and stock market game built specifically for the Dhaka Stock Exchange (DSE). Practice trading 300+ DSE shares with live prices, ৳10,000 virtual BDT, real Sun–Thu 10:00–14:15 BST hours, T+2/T+3 settlement, and 0.40% commission — no BO account required.',
+    'StockSimulatorBD is Bangladesh’s free paper trading simulator and stock market game built specifically for the Dhaka Stock Exchange (DSE). Practice trading 300+ DSE shares with live prices, ৳10,000 virtual BDT, real Sun–Thu 10:00–14:20 BST hours, T+2/T+3 settlement, and 0.40% commission — no BO account required.',
   offers: {
     '@type': 'Offer',
     price: '0',
@@ -314,7 +314,7 @@ export default async function HomePage() {
               Unlike global simulators such as TradingView or Investopedia that only cover US and international exchanges,
               StockSimulatorBD runs strictly on Dhaka Stock Exchange rules. When the DSE is closed,
               so is this. When settlement takes two days, you wait the two days. Regular continuous trading
-              runs Sunday to Thursday from 10:00 to 14:15 BST. Practice only counts if the constraints
+              runs Sunday to Thursday from 10:00 to 14:20 BST. Practice only counts if the constraints
               are the real ones.
             </p>
           </div>

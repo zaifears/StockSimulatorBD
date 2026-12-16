@@ -15,7 +15,7 @@
 //!   80–90 s, then poll every 12–18 s (random) until the next change. That's
 //!   about 3–4 requests per DSE update instead of ~6, with ~8 s detection lag.
 //! * expected trading day that DSE hasn't opened by 10:30 (unlisted holiday,
-//!   emergency closure): a conditional request every 10 min until 14:15, so the
+//!   emergency closure): a conditional request every 10 min until 14:20, so the
 //!   document's `lastUpdated` stays fresh for the 15-minute staleness checks
 //! * after being Open: every 60 s until DSE's closing time (a halt), then for
 //!   15 more minutes to capture closing prices and the Closed status (`Closing`)
@@ -63,13 +63,13 @@ pub const FAST_MIN_SECS: u64 = 12;
 pub const FAST_MAX_SECS: u64 = 18;
 pub const QUIET_MIN_SECS: u64 = 80;
 pub const QUIET_MAX_SECS: u64 = 90;
-/// Expected trading day, not open by 10:30: poll this often until 14:15.
+/// Expected trading day, not open by 10:30: poll this often until 14:20.
 pub const CLOSED_WEEKDAY_PROBE_SECS: i64 = 600;
-/// The trade route's own session clock (lib/utils/marketHours.ts): 10:00–14:15.
+/// The trade route's own session clock (lib/utils/marketHours.ts): 10:00–14:20:59.
 /// Inside it, price-failsafe-sync and /api/health treat a `lastUpdated` older
 /// than 15 min as a dead feed, so we keep it fresh with heartbeats.
 pub const MARKET_CLOCK_START: u32 = hm(10, 0);
-pub const MARKET_CLOCK_END: u32 = hm(14, 15);
+pub const MARKET_CLOCK_END: u32 = hm(14, 21);
 
 /// Random picks for one scheduling decision, chosen by the caller so the
 /// schedule itself stays deterministic and testable.
@@ -326,19 +326,20 @@ mod tests {
     }
 
     #[test]
-    fn weekday_dse_never_opens_probes_every_ten_minutes_until_1415() {
+    fn weekday_dse_never_opens_probes_every_ten_minutes_until_1420() {
         // DSE says it is not a trading day (a listed holiday): sparse probes.
         let mut d = day(SUN);
         d.observe(Some(false), Some(false), None);
         assert_eq!(next_poll(t(SUN, 9, 45), &d, J), (Mode::Probe, t(SUN, 10, 0)));
         // Silent about tradingDay and never opens (unlisted closure): warmup to
-        // 10:30, then every 10 min to 14:15 so lastUpdated never ages past 15 min.
+        // 10:30, then every 10 min to 14:20 so lastUpdated never ages past 15 min.
         let mut d = day(SUN);
         d.observe(Some(false), None, None);
         assert_eq!(next_poll(t(SUN, 10, 29), &d, J).0, Mode::Warmup);
         assert_eq!(next_poll(t(SUN, 10, 30), &d, J), (Mode::Probe, t(SUN, 10, 40)));
-        assert_eq!(next_poll(t(SUN, 14, 10), &d, J), (Mode::Probe, t(SUN, 14, 20)));
-        assert_eq!(next_poll(t(SUN, 14, 15), &d, J), (Mode::Sleep, t((2026, 11, 23), 9, 45)));
+        assert_eq!(next_poll(t(SUN, 14, 15), &d, J), (Mode::Probe, t(SUN, 14, 25)));
+        assert_eq!(next_poll(t(SUN, 14, 20), &d, J), (Mode::Probe, t(SUN, 14, 30)));
+        assert_eq!(next_poll(t(SUN, 14, 21), &d, J), (Mode::Sleep, t((2026, 11, 23), 9, 45)));
     }
 
     #[test]
@@ -364,8 +365,8 @@ mod tests {
         let d = day(SUN);
         assert!(!d.needs_heartbeat(t(SUN, 9, 59)));
         assert!(d.needs_heartbeat(t(SUN, 10, 0)));
-        assert!(d.needs_heartbeat(t(SUN, 14, 14)));
-        assert!(!d.needs_heartbeat(t(SUN, 14, 15)));
+        assert!(d.needs_heartbeat(t(SUN, 14, 20)));
+        assert!(!d.needs_heartbeat(t(SUN, 14, 21)));
         // Weekend: no heartbeat unless DSE actually opened.
         let mut sat = day(SAT);
         assert!(!sat.needs_heartbeat(t(SAT, 11, 0)));

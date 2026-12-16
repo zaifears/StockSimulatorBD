@@ -3,7 +3,7 @@
 // (app/api/simulator/trade/route.ts).
 //
 // Mirrors hooks/useSimulator.ts's isMarketOpen() exactly: same BD-time
-// conversion (UTC+6), same Fri/Sat weekend, same 10:00-14:15 trading window.
+// conversion (UTC+6), same Fri/Sat weekend, same 10:00-14:20 trading window.
 // The one deliberate difference is the holiday source — the client's
 // isMarketOpen() reads from React state populated by
 // lib/bangladeshHolidays.ts's getUpcomingHolidays(), which calls a relative
@@ -31,7 +31,7 @@ export function isMarketOpenServer(now: Date = new Date()): boolean {
   const holidayDates = [...getHolidayDetails(year), ...getHolidayDetails(year + 1)].map((h) => h.date);
   if (holidayDates.includes(dateStr)) return false;
 
-  return hour >= 10 && (hour < 14 || (hour === 14 && minute <= 15));
+  return hour >= 10 && (hour < 14 || (hour === 14 && minute <= 20));
 }
 
 // ── DSE-corroborated market state ──────────────────────────────────────────
@@ -60,7 +60,7 @@ export function isMarketOpenServer(now: Date = new Date()): boolean {
 //     to the calendar rather than acting on an old reading.
 //   - An unparseable/absent status is "no opinion", never "closed".
 //   - Time-of-day is still enforced from the clock, not from DSE's status,
-//     so a stuck "Open" can't extend the session past 14:15.
+//     so a stuck "Open" can't extend the session past 14:20.
 
 /** How old a stored DSE status may be and still be trusted. Generous next
  * to the ~3-minute sync so an ordinary slow cycle doesn't drop us back to
@@ -112,12 +112,12 @@ export function isMarketOpenCorroborated(
     return { open: true, reason: 'preview-mode' };
   }
 
-  // The trading-hours clock (10:00-14:15 Dhaka time) always binds first so a
+  // The trading-hours clock (10:00-14:20 Dhaka time) always binds first so a
   // stuck "Open" banner can never extend a session past closing.
   const bdTime = new Date(now.getTime() + 6 * 60 * 60 * 1000);
   const hour = bdTime.getUTCHours();
   const minute = bdTime.getUTCMinutes();
-  const withinHours = hour >= 10 && (hour < 14 || (hour === 14 && minute <= 15));
+  const withinHours = hour >= 10 && (hour < 14 || (hour === 14 && minute <= 20));
   if (!withinHours) return { open: false, reason: 'outside-hours' };
 
   const dayOfWeek = bdTime.getUTCDay();

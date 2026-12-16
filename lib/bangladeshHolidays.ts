@@ -239,7 +239,7 @@ export async function getUpcomingHolidays(): Promise<string[]> {
  * When the Bangladesh Government declares an extended executive-order holiday
  * (e.g., around Eid or Durga Puja), specific Saturdays are designated as
  * official working days where banks and the Dhaka Stock Exchange conduct
- * full normal trading sessions (10:00 AM - 2:15 PM BST).
+ * full normal trading sessions (10:00 AM - 2:20 PM BST).
  */
 export const BD_SPECIAL_WORKING_DAYS: Record<string, string> = {
   '2026-10-17': 'Special Working Saturday (Durga Puja Make-up Session)',

@@ -84,7 +84,7 @@ export default function MarketStrip({ onSearchClick }: Props) {
           {marketOpen ? (
             <div
               className="flex items-center gap-1 sm:gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold tabular-nums shrink-0 transition-colors bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-              title="Market open — 10:00 to 14:15 Dhaka time"
+              title="Market open — 10:00 to 14:20 Dhaka time"
             >
               <span
                 className="w-1.5 h-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse"

@@ -55,22 +55,22 @@ const SEARCH_INTENT_OPTIMIZATIONS: Record<string, SearchIntentOptimization> = {
       {
         question: 'Is DSE open today?',
         answer:
-          'The Dhaka Stock Exchange (DSE) is open for trading Sunday through Thursday from 10:00 AM to 2:15 PM Bangladesh Standard Time (BST). DSE is closed on Fridays, Saturdays, and officially gazetted Bangladesh public holidays.',
+          'The Dhaka Stock Exchange (DSE) is open for trading Sunday through Thursday from 10:00 AM to 2:20 PM Bangladesh Standard Time (BST). DSE is closed on Fridays, Saturdays, and officially gazetted Bangladesh public holidays.',
       },
       {
         question: 'What are the DSE opening and closing times today?',
         answer:
-          'DSE continuous trading opens at 10:00 AM and closes at 2:15 PM BST. A post-closing session follows from 2:15 PM to 2:30 PM BST for executing trades at the day’s closing price.',
+          'DSE continuous trading opens at 10:00 AM and closes at 2:20 PM BST. A post-closing session follows from 2:20 PM to 2:30 PM BST for executing trades at the day’s closing price.',
       },
       {
         question: 'Is DSE open tomorrow?',
         answer:
-          'DSE is open tomorrow if tomorrow is Sunday, Monday, Tuesday, Wednesday, or Thursday and does not coincide with a declared public, national, or religious holiday in Bangladesh. Trading hours run from 10:00 AM to 2:15 PM BST.',
+          'DSE is open tomorrow if tomorrow is Sunday, Monday, Tuesday, Wednesday, or Thursday and does not coincide with a declared public, national, or religious holiday in Bangladesh. Trading hours run from 10:00 AM to 2:20 PM BST.',
       },
       {
         question: 'Has DSE market time changed?',
         answer:
-          'Standard continuous trading hours on the DSE are 10:00 AM to 2:15 PM BST, followed by a post-closing session from 2:15 PM to 2:30 PM. Any temporary modifications during holy Ramadan or emergency directives are published on dsebd.org and reflected here.',
+          'Standard continuous trading hours on the DSE are 10:00 AM to 2:20 PM BST, followed by a post-closing session from 2:20 PM to 2:30 PM. Any temporary modifications during holy Ramadan or emergency directives are published on dsebd.org and reflected here.',
       },
       {
         question: 'Is DSE closed today on Friday or Saturday? (শুক্রবার কি খোলা থাকে)',
@@ -80,7 +80,7 @@ const SEARCH_INTENT_OPTIMIZATIONS: Record<string, SearchIntentOptimization> = {
       {
         question: 'What time does the DSE market close?',
         answer:
-          'Continuous trading on the DSE closes promptly at 2:15 PM BST. The post-closing session runs until 2:30 PM BST, allowing order execution at the day’s closing price only.',
+          'Continuous trading on the DSE closes promptly at 2:20 PM BST. The post-closing session runs until 2:30 PM BST, allowing order execution at the day’s closing price only.',
       },
     ],
   },
@@ -122,7 +122,7 @@ const SEARCH_INTENT_OPTIMIZATIONS: Record<string, SearchIntentOptimization> = {
       {
         question: 'How to buy stocks in Bangladesh after opening a BO account?',
         answer:
-          'Once your BO account is active, transfer funds to your broker account via BEFTN, NPSB, or bKash/Nagad. Then use your broker mobile app or DSE-Mobile to place buy orders during market hours (10:00 AM – 2:15 PM BST).',
+          'Once your BO account is active, transfer funds to your broker account via BEFTN, NPSB, or bKash/Nagad. Then use your broker mobile app or DSE-Mobile to place buy orders during market hours (10:00 AM – 2:20 PM BST).',
       },
     ],
   },
@@ -225,7 +225,7 @@ const SEARCH_INTENT_OPTIMIZATIONS: Record<string, SearchIntentOptimization> = {
       {
         question: 'Does this Bangladesh stock market game use real DSE prices and rules?',
         answer:
-          'Yes. Orders execute against live published DSE prices during official market hours (Sunday to Thursday, 10:00 AM – 2:15 PM BST) and enforce authentic 0.40% brokerage commission plus T+2/T+3 settlement cycles.',
+          'Yes. Orders execute against live published DSE prices during official market hours (Sunday to Thursday, 10:00 AM – 2:20 PM BST) and enforce authentic 0.40% brokerage commission plus T+2/T+3 settlement cycles.',
       },
     ],
   },

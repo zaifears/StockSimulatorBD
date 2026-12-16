@@ -25,24 +25,35 @@ type PriceSource = 'dse' | 'dse-direct' | 'lankabd-failsafe';
 // "starting", "dry-run") runs the normal sync below. price-failsafe-sync still
 // checks lastUpdated independently, so a feed that wrongly reports itself
 // healthy is still caught within 15 minutes.
-const PRICE_FEED_TIMEOUT_MS = 2000;
+const PRICE_FEED_TIMEOUT_MS = 3500;
+const PRICE_FEED_RETRY_DELAY_MS = 500;
 
-async function priceFeedStatus(): Promise<{ healthy: boolean; detail: string } | null> {
-  const url = process.env.PRICE_FEED_HEALTH_URL?.trim();
-  if (!url) return null;
+async function probePriceFeedOnce(url: string): Promise<{ healthy: boolean; detail: string; transient: boolean }> {
   try {
     const res = await fetch(url, {
       headers: { 'User-Agent': 'StockSimulatorBD-Sync/1.0' },
       signal: AbortSignal.timeout(PRICE_FEED_TIMEOUT_MS),
       cache: 'no-store',
     });
-    if (!res.ok) return { healthy: false, detail: `HTTP ${res.status}` };
+    if (!res.ok) return { healthy: false, detail: `HTTP ${res.status}`, transient: res.status >= 500 };
     const body = await res.json();
     const status = typeof body?.status === 'string' ? body.status : 'unknown';
-    return { healthy: status === 'healthy', detail: status };
+    return { healthy: status === 'healthy', detail: status, transient: false };
   } catch (err: any) {
-    return { healthy: false, detail: err?.message || 'unreachable' };
+    return { healthy: false, detail: err?.message || 'unreachable', transient: true };
   }
+}
+
+async function priceFeedStatus(): Promise<{ healthy: boolean; detail: string } | null> {
+  const url = process.env.PRICE_FEED_HEALTH_URL?.trim();
+  if (!url) return null;
+  const first = await probePriceFeedOnce(url);
+  if (first.healthy || !first.transient) {
+    return { healthy: first.healthy, detail: first.detail };
+  }
+  await new Promise((resolve) => setTimeout(resolve, PRICE_FEED_RETRY_DELAY_MS));
+  const second = await probePriceFeedOnce(url);
+  return { healthy: second.healthy, detail: second.detail };
 }
 
 // DSE's live feed drops some instruments (corporate bonds, debentures) between

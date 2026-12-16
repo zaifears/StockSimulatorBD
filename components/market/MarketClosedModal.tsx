@@ -225,7 +225,7 @@ export default function MarketClosedModal({
                 DSE Market is Closed
               </h2>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-relaxed">
-                Trading hours: Sunday to Thursday, 10:00 AM – 2:15 PM (Dhaka Time)
+                Trading hours: Sunday to Thursday, 10:00 AM – 2:20 PM (Dhaka Time)
               </p>
             </div>
           </div>
