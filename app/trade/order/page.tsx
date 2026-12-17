@@ -84,10 +84,11 @@ function OrderScreen() {
       .slice(0, 30);
   }, [symbolQuery, stocks]);
 
-  const saleable = holding ? getSaleableQuantity(holding, undefined, stock?.category) : 0;
+  const scripNettingEligible = Boolean(stock?.scripNettingEligible);
+  const saleable = holding ? getSaleableQuantity(holding, undefined, stock?.category, scripNettingEligible) : 0;
   const locked = holding ? holding.quantity - saleable : 0;
   const settlementLabel = formatSettlement(getSettlementDays(stock?.category));
-  const nextUnlock = holding ? getHoldingNextUnlock(holding, new Date(), stock?.category) : null;
+  const nextUnlock = holding ? getHoldingNextUnlock(holding, new Date(), stock?.category, scripNettingEligible) : null;
   const price = stock?.ltp || 0;
   const estimate = useMemo(() => estimateOrder(orderType, quantity, price), [orderType, quantity, price]);
 

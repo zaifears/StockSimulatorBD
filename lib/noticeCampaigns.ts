@@ -42,7 +42,7 @@ export const NOTICE_CAMPAIGNS: NoticeCampaign[] = [
       'Asked traders to help with the ~$60/year running cost by getting Boss (৳20/month) or buying coins (from ৳20). Shown again 7 days after it was last closed; hidden from active Boss users. Click = Boss or coins button (target in metadata).',
     page: '/trade',
     startedAt: '2026-11-21',
-    endedAt: null,
+    endedAt: '2026-12-16',
   },
   {
     id: 'dse_settlement_reality_v1',

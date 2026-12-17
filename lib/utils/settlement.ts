@@ -1,9 +1,11 @@
 // lib/utils/settlement.ts
-// DSE settlement cycle by market category, and the trading-day maths that
-// turns a purchase into an "unlocks for sale on" date.
+// DSE settlement cycle by market category, scrip-netting eligibility, and the
+// trading-day maths that turns a purchase into an "unlocks for sale on" date.
 //
-//   Category A, B, G, N  ->  T+2
-//   Category Z           ->  T+3
+// Fluid policy switches (flip manually after confirming real DSE rollout):
+//   DEFAULT_SETTLEMENT_DAYS    -> 2 (T+2 now; flip to 1 for T+1 after confirming 1 day of real trading)
+//   Z_CATEGORY_SETTLEMENT_DAYS -> 3 (T+3 for Category Z; kept fluid if DSE changes it)
+//   SCRIP_NETTING_ENABLED      -> false (kept off until manually enabled; applies to non-Z DS30 shares)
 //
 // Shared by the authoritative trade route (app/api/simulator/trade/route.ts)
 // and the client UI (lib/utils/portfolio.ts and the trade screens), so both
@@ -17,22 +19,52 @@
 // after T.
 import { getHolidayDetails, isSpecialWorkingDay } from '@/lib/bangladeshHolidays';
 
-export type SettlementDays = 2 | 3;
+export type SettlementDays = 1 | 2 | 3;
 
-/** Categories that settle T+3. Everything else (A, B, G, N) settles T+2. */
-const T3_CATEGORIES = new Set(['Z']);
+/** Standard settlement cycle for Categories A, B, G, N. Flip to 1 when T+1 is live and confirmed. */
+export const DEFAULT_SETTLEMENT_DAYS: SettlementDays = 2;
+
+/** Settlement cycle for Category Z. Kept fluid in case DSE adjusts Z-category alongside T+1. */
+export const Z_CATEGORY_SETTLEMENT_DAYS: SettlementDays = 3;
+
+/**
+ * Master switch for DSE intraday scrip netting (same-day buy & sell on non-Z
+ * DS30 constituents). Kept false until manually enabled.
+ */
+export const SCRIP_NETTING_ENABLED = false;
+
+/** Categories that use Z_CATEGORY_SETTLEMENT_DAYS. Everything else (A, B, G, N) uses DEFAULT_SETTLEMENT_DAYS. */
+const Z_CATEGORIES = new Set(['Z']);
 
 /**
  * Settlement length for a DSE category. A missing or unrecognised category
- * falls back to T+2, the cycle that applies to the large majority of listed
- * securities, rather than guessing the slower Z cycle.
+ * falls back to DEFAULT_SETTLEMENT_DAYS, the cycle that applies to the large
+ * majority of listed securities, rather than guessing the slower Z cycle.
  */
 export function getSettlementDays(category?: string | null): SettlementDays {
   const key = typeof category === 'string' ? category.trim().toUpperCase() : '';
-  return T3_CATEGORIES.has(key) ? 3 : 2;
+  return Z_CATEGORIES.has(key) ? Z_CATEGORY_SETTLEMENT_DAYS : DEFAULT_SETTLEMENT_DAYS;
 }
 
-/** "T+2" or "T+3". */
+/**
+ * Whether a symbol is currently eligible for same-day intraday scrip netting:
+ * must be enabled globally, belong to the DS30 index, and NOT be Category Z.
+ */
+export function isScripNettingEligible(
+  symbol?: string | null,
+  category?: string | null,
+  ds30?: ReadonlySet<string> | readonly string[] | null
+): boolean {
+  if (!SCRIP_NETTING_ENABLED) return false;
+  if (!symbol || !ds30) return false;
+  const cleanCat = typeof category === 'string' ? category.trim().toUpperCase() : '';
+  if (Z_CATEGORIES.has(cleanCat)) return false;
+
+  const cleanSym = symbol.trim().toUpperCase();
+  return 'has' in ds30 ? ds30.has(cleanSym) : ds30.includes(cleanSym);
+}
+
+/** "T+1", "T+2", or "T+3". */
 export function formatSettlement(days: number): string {
   return `T+${days}`;
 }
@@ -117,17 +149,85 @@ export function getLotUnlockDate(lot: SettlementLot, fallbackCategory?: string |
   return addTradingDays(dhakaDateKey(lot.purchaseDate), getLotSettlementDays(lot, fallbackCategory));
 }
 
-export function isLotSaleable(lot: SettlementLot, now: Date, fallbackCategory?: string | null): boolean {
+/** Whether a lot has cleared its T+N settlement cycle (ignoring intraday netting). */
+export function isLotSettled(lot: SettlementLot, now: Date, fallbackCategory?: string | null): boolean {
   return dhakaDateKey(now) >= getLotUnlockDate(lot, fallbackCategory);
 }
 
-/** Total shares across the lots that have cleared settlement. */
+/** Whether a lot was bought in today's Dhaka session and is sellable via scrip netting. */
+export function isLotNettableToday(
+  lot: SettlementLot,
+  now: Date,
+  scripNettingEligible: boolean = false
+): boolean {
+  if (!scripNettingEligible) return false;
+  if (Number.isNaN(new Date(lot.purchaseDate).getTime())) return false;
+  return dhakaDateKey(lot.purchaseDate) === dhakaDateKey(now);
+}
+
+export function isLotSaleable(
+  lot: SettlementLot,
+  now: Date,
+  fallbackCategory?: string | null,
+  scripNettingEligible: boolean = false
+): boolean {
+  return isLotSettled(lot, now, fallbackCategory) || isLotNettableToday(lot, now, scripNettingEligible);
+}
+
+/** Total shares across the lots that are eligible to sell today (settled + intraday netted). */
 export function getSaleableQuantityFromLots(
   lots: SettlementLot[],
   now: Date = new Date(),
-  fallbackCategory?: string | null
+  fallbackCategory?: string | null,
+  scripNettingEligible: boolean = false
 ): number {
-  return lots.reduce((sum, lot) => (isLotSaleable(lot, now, fallbackCategory) ? sum + lot.quantity : sum), 0);
+  return lots.reduce(
+    (sum, lot) => (isLotSaleable(lot, now, fallbackCategory, scripNettingEligible) ? sum + lot.quantity : sum),
+    0
+  );
+}
+
+/**
+ * Deduct `quantity` shares from eligible lots only, never touching unsettled
+ * prior-day lots (e.g. T-1 shares still in CDBL settlement):
+ *   - When `scripNettingEligible` is true, consume today's netted lot(s) first
+ *     (matching intraday scrip netting and keeping already-settled shares
+ *     unlocked), then oldest settled lots.
+ *   - Otherwise, consume oldest settled lots first (standard FIFO).
+ *
+ * Caller must verify `quantity <= getSaleableQuantityFromLots(...)` first.
+ */
+export function consumeLotsForSell<T extends SettlementLot>(
+  lots: T[],
+  quantity: number,
+  now: Date,
+  fallbackCategory?: string | null,
+  scripNettingEligible: boolean = false
+): T[] {
+  const working = lots.map((lot) => ({ ...lot }));
+  let remaining = quantity;
+
+  // Pass 1 (netting only): net out shares bought earlier today first
+  if (scripNettingEligible && remaining > 0) {
+    for (let i = 0; i < working.length && remaining > 0; i++) {
+      const lot = working[i];
+      if (!isLotNettableToday(lot, now, true) || lot.quantity <= 0) continue;
+      const take = Math.min(lot.quantity, remaining);
+      lot.quantity -= take;
+      remaining -= take;
+    }
+  }
+
+  // Pass 2: consume settled lots in FIFO order (oldest first)
+  for (let i = 0; i < working.length && remaining > 0; i++) {
+    const lot = working[i];
+    if (!isLotSettled(lot, now, fallbackCategory) || lot.quantity <= 0) continue;
+    const take = Math.min(lot.quantity, remaining);
+    lot.quantity -= take;
+    remaining -= take;
+  }
+
+  return working.filter((lot) => lot.quantity > 0);
 }
 
 /** Shares bought before today's Dhaka date, whether or not they have settled. */
@@ -140,11 +240,13 @@ export function getQuantityHeldBeforeToday(lots: SettlementLot[], now: Date = ne
 export function getNextUnlock(
   lots: SettlementLot[],
   now: Date = new Date(),
-  fallbackCategory?: string | null
+  fallbackCategory?: string | null,
+  scripNettingEligible: boolean = false
 ): { date: string; quantity: number } | null {
   const todayKey = dhakaDateKey(now);
   let best: { date: string; quantity: number } | null = null;
   for (const lot of lots) {
+    if (isLotNettableToday(lot, now, scripNettingEligible)) continue;
     const date = getLotUnlockDate(lot, fallbackCategory);
     if (date <= todayKey) continue;
     if (!best || date < best.date) best = { date, quantity: lot.quantity };
@@ -165,8 +267,12 @@ export function formatUnlockDate(key: string): string {
 }
 
 /** One plain sentence describing the rule for a category, for tooltips and notices. */
-export function describeSettlement(category?: string | null): string {
+export function describeSettlement(category?: string | null, scripNettingEligible: boolean = false): string {
   const days = getSettlementDays(category);
   const cat = category ? ` (category ${category.trim().toUpperCase()})` : '';
-  return `${formatSettlement(days)}${cat}: shares can be sold ${days} trading days after the purchase date.`;
+  const unit = days === 1 ? 'trading day' : 'trading days';
+  const base = `${formatSettlement(days)}${cat}: shares settle ${days} ${unit} after the purchase date.`;
+  return scripNettingEligible
+    ? `${base} Scrip netting enabled: shares bought today can also be sold within the same session.`
+    : base;
 }

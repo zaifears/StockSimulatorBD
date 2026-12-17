@@ -69,7 +69,9 @@ export default function StockTradingSection({ symbol, fallbackPrice }: StockTrad
   // Extract user holdings for this asset
   const portfolioItem = simulatorState.portfolio.find(p => p.symbol.toUpperCase() === symbol.toUpperCase());
   const currentHoldings = portfolioItem ? portfolioItem.quantity : 0;
-  const saleableHoldings = portfolioItem ? getSaleableQuantity(portfolioItem, undefined, liveStock?.category) : 0;
+  const saleableHoldings = portfolioItem
+    ? getSaleableQuantity(portfolioItem, undefined, liveStock?.category, Boolean(liveStock?.scripNettingEligible))
+    : 0;
   const settlementLabel = formatSettlement(getSettlementDays(liveStock?.category));
 
   return (

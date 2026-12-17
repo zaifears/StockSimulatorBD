@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebaseAdmin';
 import { verifyCronSecret } from '@/lib/utils/cronAuth';
 import { fetchDsePricesPayload, parseDseCategories } from '@/lib/dseDirect';
+import { DEFAULT_DSE30_SYMBOLS, fetchDs30Constituents } from '@/lib/utils/dse30';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -147,23 +148,37 @@ export async function GET(request: NextRequest) {
     }
     const totalCategorized = symbolCount + carried;
 
+    // Also sync the live DS30 index constituents so semi-annual DSE rebalancing
+    // is picked up automatically without extra Firestore reads or redeploys.
+    const freshDs30 = await fetchDs30Constituents();
+    const previousDs30 = Array.isArray(previousData?.ds30) ? (previousData.ds30 as string[]) : null;
+    const ds30 =
+      freshDs30 ??
+      (previousDs30 && previousDs30.length >= 20 ? previousDs30 : [...DEFAULT_DSE30_SYMBOLS]);
+    const ds30UpdatedAt = freshDs30
+      ? new Date().toISOString()
+      : (previousData?.ds30UpdatedAt as string | undefined) || new Date().toISOString();
+
     await categoriesRef.set({
       categories,
       counts,
+      ds30,
+      ds30UpdatedAt,
       lastUpdated: new Date().toISOString(),
       totalCategorized,
     });
 
     console.log(
-      `[category-sync] ✓ Wrote ${totalCategorized} categories to ${appId} (source: ${source}, ${carried} carried forward)`,
+      `[category-sync] ✓ Wrote ${totalCategorized} categories + ${ds30.length} DS30 constituents to ${appId} (source: ${source}, ${carried} carried forward)`,
       counts
     );
 
     return NextResponse.json({
       success: true,
       source,
-      message: `Successfully synced ${symbolCount} stock categories${carried ? ` (+${carried} carried forward)` : ''}.`,
+      message: `Successfully synced ${symbolCount} stock categories${carried ? ` (+${carried} carried forward)` : ''} and ${ds30.length} DS30 constituents.`,
       counts,
+      ds30Count: ds30.length,
       appId,
       timestamp: new Date().toISOString(),
     });

@@ -107,9 +107,10 @@ export default function TradeModal({
         ? holding.lots
         : [{ quantity: holding.quantity, purchaseDate: holding.purchaseDate }]
       : [];
-    const sellableQty = getSaleableQuantityFromLots(lots, now, stockCategory);
+    const scripNettingEligible = Boolean(selectedStockData?.scripNettingEligible);
+    const sellableQty = getSaleableQuantityFromLots(lots, now, stockCategory, scripNettingEligible);
     const settlementLabel = formatSettlement(getSettlementDays(stockCategory));
-    const nextUnlock = getNextUnlock(lots, now, stockCategory);
+    const nextUnlock = getNextUnlock(lots, now, stockCategory, scripNettingEligible);
     const hasSettlementLock = holdingQty > 0 && sellableQty < holdingQty;
     const notEnoughOwned = qty > holdingQty;
     const canSellQty = qty <= sellableQty;
@@ -392,6 +393,14 @@ export default function TradeModal({
                   >
                     {formatSettlement(getSettlementDays(stockCategory))}
                   </span>
+                  {selectedStockData?.scripNettingEligible && (
+                    <span
+                      className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50"
+                      title="Scrip netting eligible (DS30): shares bought today can also be sold within the same trading session"
+                    >
+                      Netting
+                    </span>
+                  )}
                 </div>
                 {companyName && (
                   <p className="text-xs text-gray-500 dark:text-gray-400 font-medium truncate mt-0.5">

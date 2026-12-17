@@ -47,8 +47,13 @@ export function getLots(item: PortfolioItem): Lot[] {
  * it was bought; lots from before that was recorded use the stock's current
  * category, passed as `category`.
  */
-export function getSaleableQuantity(item: PortfolioItem, now: Date = new Date(), category?: string | null): number {
-  return getSaleableQuantityFromLots(getLots(item), now, category);
+export function getSaleableQuantity(
+  item: PortfolioItem,
+  now: Date = new Date(),
+  category?: string | null,
+  scripNettingEligible: boolean = false
+): number {
+  return getSaleableQuantityFromLots(getLots(item), now, category, scripNettingEligible);
 }
 
 /** Shares bought before today's Dhaka date, whether or not they have settled. */
@@ -60,9 +65,10 @@ export function getQuantityBoughtBeforeToday(item: PortfolioItem, now: Date = ne
 export function getHoldingNextUnlock(
   item: PortfolioItem,
   now: Date = new Date(),
-  category?: string | null
+  category?: string | null,
+  scripNettingEligible: boolean = false
 ): { date: string; quantity: number } | null {
-  return getNextUnlock(getLots(item), now, category);
+  return getNextUnlock(getLots(item), now, category, scripNettingEligible);
 }
 
 /**
@@ -112,8 +118,10 @@ export interface HoldingMetrics {
   quantity: number;
   saleable: number;
   locked: number;
-  /** "T+2" or "T+3", from the stock's DSE category. */
+  /** "T+1", "T+2", or "T+3", from the stock's DSE category. */
   settlementLabel: string;
+  /** True when intraday scrip netting is active for this holding's symbol. */
+  scripNettingEligible: boolean;
   /** When the next locked shares unlock (Dhaka YYYY-MM-DD) and how many. */
   nextUnlock: { date: string; quantity: number } | null;
   avgCost: number;
@@ -142,7 +150,8 @@ export function getHoldingMetrics(
   const marketValue = roundMoney(moneyMultiply(valuationPrice, item.quantity));
   const cost = roundMoney(item.totalCost);
   const pnl = roundMoney(marketValue - cost);
-  const saleable = getSaleableQuantity(item, now, stock?.category);
+  const scripNettingEligible = Boolean(stock?.scripNettingEligible);
+  const saleable = getSaleableQuantity(item, now, stock?.category, scripNettingEligible);
 
   return {
     symbol: item.symbol,
@@ -150,7 +159,8 @@ export function getHoldingMetrics(
     saleable,
     locked: item.quantity - saleable,
     settlementLabel: formatSettlement(getSettlementDays(stock?.category)),
-    nextUnlock: getHoldingNextUnlock(item, now, stock?.category),
+    scripNettingEligible,
+    nextUnlock: getHoldingNextUnlock(item, now, stock?.category, scripNettingEligible),
     avgCost: item.averageBuyPrice,
     cost,
     ltp: stock?.ltp ?? 0,

@@ -375,7 +375,7 @@ export default async function StockDetailsPage({ params }: StockPageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-36 pb-8 sm:pt-40 sm:pb-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-8 sm:pt-24 sm:pb-12">
 
         {/* Prominent Back Button */}
         <StockBackButton symbol={stock.symbol} />
@@ -446,8 +446,9 @@ export default async function StockDetailsPage({ params }: StockPageProps) {
               </h2>
               <StockChart symbol={stock.symbol} />
               <p className="mt-4 text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-                Chart data is derived from the published Dhaka Stock Exchange day-end archive.
-                It can lag or contain gaps and should never be treated as an official quote.
+                Historical daily candles are derived from the published Dhaka Stock Exchange archive
+                and updated with our live DSE price feed during market hours. Data can lag or contain
+                gaps and should never be treated as an official exchange quote.
               </p>
             </section>
 

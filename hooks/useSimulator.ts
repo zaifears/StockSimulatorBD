@@ -17,6 +17,8 @@ import { fetchWithFreshToken } from '@/lib/utils/fetchWithToken';
 import { moneyAdd, moneyMultiply, moneySubtract, roundMoney } from '@/lib/utils/money';
 import { getDseReportedOpen } from '@/lib/utils/marketHours';
 import { inSessionClock, pollIntervalSecs, staleFallbackIntervalMs } from '@/lib/utils/livePolling';
+import { isScripNettingEligible } from '@/lib/utils/settlement';
+import { resolveDs30Set } from '@/lib/utils/dse30';
 
 export interface Stock {
   symbol: string;
@@ -54,6 +56,10 @@ export interface Stock {
   value?: number;
   /** Shares traded today. */
   volume?: number;
+  /** Whether this ticker is in DSE's current DS30 index (synced via market_info/categories). */
+  isDs30?: boolean;
+  /** True when global scrip netting is enabled AND this stock is a non-Z DS30 constituent. */
+  scripNettingEligible?: boolean;
 }
 
 export interface PortfolioItem {
@@ -129,8 +135,10 @@ export const useSimulator = () => {
   const stateUnsubscribe = useRef<Unsubscribe | null>(null);
   const ensureStateAttempted = useRef(false);
   const [categoryMap, setCategoryMap] = useState<Record<string, string>>({});
+  const [ds30Set, setDs30Set] = useState<Set<string>>(() => resolveDs30Set());
   const [sectorMap, setSectorMap] = useState<Record<string, string>>({});
   const categoryMapRef = useRef<Record<string, string>>({});
+  const ds30SetRef = useRef<Set<string>>(resolveDs30Set());
   const sectorMapRef = useRef<Record<string, string>>({});
   const marketInfoRef = useRef<MarketInfo | null>(null);
   // Set by the market-data effect; lets a PRICE_MOVED trade rejection re-read Firestore at once.
@@ -138,17 +146,24 @@ export const useSimulator = () => {
 
   useEffect(() => {
     categoryMapRef.current = categoryMap;
+    ds30SetRef.current = ds30Set;
     setMarketInfo((prev) => {
       if (!prev) return prev;
       return {
         ...prev,
-        stocks: prev.stocks.map((s) => ({
-          ...s,
-          category: categoryMap[s.symbol] || s.category,
-        })),
+        stocks: prev.stocks.map((s) => {
+          const category = categoryMap[s.symbol] || s.category;
+          const isDs30 = ds30Set.has(s.symbol.toUpperCase());
+          return {
+            ...s,
+            category,
+            isDs30,
+            scripNettingEligible: isScripNettingEligible(s.symbol, category, ds30Set),
+          };
+        }),
       };
     });
-  }, [categoryMap]);
+  }, [categoryMap, ds30Set]);
 
   useEffect(() => {
     sectorMapRef.current = sectorMap;
@@ -227,12 +242,16 @@ export const useSimulator = () => {
             ? Math.round(stock.value * valueScale * 100) / 100
             : stock.value;
 
+        const resolvedCategory = categoryMapRef.current[stock.symbol] || stock.category;
+        const isDs30 = ds30SetRef.current.has(stock.symbol.toUpperCase());
         return {
           ...stock,
           value: normalizedValue,
           changePercent: calculatedChangePercent,
-          category: categoryMapRef.current[stock.symbol] || stock.category,
-          sector: sectorMapRef.current[stock.symbol] || stock.sector
+          category: resolvedCategory,
+          sector: sectorMapRef.current[stock.symbol] || stock.sector,
+          isDs30,
+          scripNettingEligible: isScripNettingEligible(stock.symbol, resolvedCategory, ds30SetRef.current),
         };
       });
       return { ...data, stocks: mergedStocks };
@@ -345,7 +364,13 @@ export const useSimulator = () => {
       const appId = process.env.NEXT_PUBLIC_SIMULATOR_APP_ID || 'stocksimulatorbd-dse-v1';
       const categoriesRef = doc(db, 'artifacts', appId, 'public', 'data', 'market_info', 'categories');
       categoriesUnsubscribe.current = onSnapshot(categoriesRef, (snapshot) => {
-        if (snapshot.exists()) setCategoryMap(snapshot.data().categories || {});
+        if (snapshot.exists()) {
+          const data = snapshot.data();
+          setCategoryMap(data.categories || {});
+          if (Array.isArray(data.ds30)) {
+            setDs30Set(resolveDs30Set(data.ds30));
+          }
+        }
       });
     } catch (err) { console.warn('Categories listener error:', err); }
 

@@ -19,8 +19,6 @@
 // Past campaigns' content is in git history (the T+2/T+3 settlement notice,
 // dse_settlement_reality_v1, lived in app/trade/page.tsx until 2026-11-21).
 
-import SupportNotice from './SupportNotice';
-
 export function ActiveNotice() {
-  return <SupportNotice />;
+  return null;
 }

@@ -23,6 +23,7 @@ import { COMMISSION_RATE, moneyAdd, moneySubtract, moneyMultiply, roundMoney } f
 import { checkSlippage, isValidQuote } from '@/lib/utils/slippage';
 import {
   addTradingDays,
+  consumeLotsForSell,
   dhakaDateKey,
   formatSettlement,
   formatUnlockDate,
@@ -30,7 +31,9 @@ import {
   getLotSettlementDays,
   getSaleableQuantityFromLots,
   getSettlementDays,
+  isScripNettingEligible,
 } from '@/lib/utils/settlement';
+import { resolveDs30Set } from '@/lib/utils/dse30';
 
 // Ensure Firebase Admin is initialized with full credentials
 import '@/lib/firebaseAdmin';
@@ -206,19 +209,25 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Settlement is decided by DSE market category (A/B/G/N settle T+2, Z settles
-    // T+3). The category comes from the same map the client displays
-    // (market_info/categories, written by api/category_sync.py), falling back to
-    // the category carried on the price row. A missing category means T+2.
+    // Settlement is decided by DSE market category (fluid T+2/T+1 for A/B/G/N,
+    // T+3 for Z), and scrip netting applies to non-Z DS30 constituents when
+    // enabled. Both come from the same `market_info/categories` doc the client
+    // reads, falling back to the price-row category and static DS30 list.
     let category: string | undefined = typeof stock.category === 'string' ? stock.category : undefined;
+    let ds30List: readonly string[] | null = null;
     try {
       const categoriesSnap = await db.doc(`artifacts/${appId}/public/data/market_info/categories`).get();
-      const mapped = categoriesSnap.exists ? categoriesSnap.data()?.categories?.[symbol] : undefined;
-      if (typeof mapped === 'string' && mapped.trim()) category = mapped;
+      if (categoriesSnap.exists) {
+        const catData = categoriesSnap.data();
+        const mapped = catData?.categories?.[symbol];
+        if (typeof mapped === 'string' && mapped.trim()) category = mapped;
+        if (Array.isArray(catData?.ds30)) ds30List = catData.ds30;
+      }
     } catch (err) {
       console.warn('[trade] Could not read market categories, using price-row category:', err);
     }
     const settlementDays = getSettlementDays(category);
+    const scripNettingEligible = isScripNettingEligible(symbol, category, resolveDs30Set(ds30List));
 
     const stateRef = db.doc(`artifacts/${appId}/users/${uid}/simulator/state`);
     const historyColRef = db.collection(`artifacts/${appId}/users/${uid}/simulator/state/trade_history`);
@@ -297,35 +306,26 @@ export async function POST(req: NextRequest) {
 
         const now = new Date();
         const existingLots = getLots(existingItem);
-        // A lot is sellable once its own settlement cycle (T+2 for A/B/G/N, T+3 for
-        // Z, counted in trading days) has elapsed. Lots from before this rule
-        // carry no settlementDays and use the stock's current category.
-        const eligibleQuantity = getSaleableQuantityFromLots(existingLots, now, category);
+        // A lot is sellable once its own settlement cycle has elapsed, or on
+        // the same session when scrip netting is enabled for this non-Z DS30
+        // stock. Lots from before settlementDays was stamped fall back to the
+        // stock's current category.
+        const eligibleQuantity = getSaleableQuantityFromLots(existingLots, now, category, scripNettingEligible);
         if (quantity > eligibleQuantity) {
           const label = formatSettlement(settlementDays);
-          const next = getNextUnlock(existingLots, now, category);
+          const next = getNextUnlock(existingLots, now, category, scripNettingEligible);
           const unlockNote = next ? ` ${next.quantity} unlock on ${formatUnlockDate(next.date)}.` : '';
           throw new Error(
             eligibleQuantity > 0
-              ? `${label} Rule: Only ${eligibleQuantity} of your ${existingItem.quantity} shares have settled and can be sold.${unlockNote}`
+              ? `${label} Rule: Only ${eligibleQuantity} of your ${existingItem.quantity} shares are eligible to sell today.${unlockNote}`
               : `${label} Rule: None of your ${existingItem.symbol} shares have settled yet.${unlockNote}`
           );
         }
 
-        // Consume oldest lots first. Because `quantity <= eligibleQuantity`,
-        // the shares sold are always drawn from lots that have settled.
-        let remainingToSell = quantity;
-        const newLots: Lot[] = [];
-        for (const lot of existingLots) {
-          if (remainingToSell <= 0) {
-            newLots.push(lot);
-          } else if (lot.quantity <= remainingToSell) {
-            remainingToSell -= lot.quantity;
-          } else {
-            newLots.push({ ...lot, quantity: lot.quantity - remainingToSell });
-            remainingToSell = 0;
-          }
-        }
+        // Consume strictly from eligible lots (today's netted lot first when
+        // scrip netting applies, then oldest settled lots — never touching
+        // unsettled prior-day lots).
+        const newLots: Lot[] = consumeLotsForSell(existingLots, quantity, now, category, scripNettingEligible);
 
         const netProceeds = moneySubtract(grossValue, commission);
         const averageCost = existingItem.averageBuyPrice;
