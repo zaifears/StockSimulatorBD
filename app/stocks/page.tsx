@@ -1,5 +1,6 @@
 import { getAllDseStocks } from '@/lib/dseStocks';
 import StockGrid from '@/components/stocks/StockGrid';
+import MarketOverviewBanner from '@/components/market/MarketOverviewBanner';
 import { Metadata } from 'next';
 import { SITE_URL, absoluteUrl } from '@/lib/siteUrl';
 
@@ -65,6 +66,9 @@ export default async function StocksDirectoryPage() {
           </p>
         </div>
       </section>
+      <div className="w-full max-w-7xl mx-auto px-0 sm:px-6 lg:px-8 pt-6">
+        <MarketOverviewBanner compact />
+      </div>
       <StockGrid initialStocks={stocks} />
     </main>
   );

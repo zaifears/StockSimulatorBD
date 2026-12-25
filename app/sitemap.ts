@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { getAllDseStocks } from '@/lib/dseStocks';
+import { DSE_INDEX_CODES, indexHref } from '@/lib/dseIndices';
 import { getBlogPosts } from '@/lib/contentful-blog';
 import { SITE_URL } from '@/lib/siteUrl';
 
@@ -90,5 +91,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: post.featured ? 0.8 : 0.7,
   }));
 
-  return [...staticRoutes, ...blogRoutes, ...stockRoutes];
+  const indexRoutes: MetadataRoute.Sitemap = DSE_INDEX_CODES.map((code) => ({
+    url: withBaseUrl(indexHref(code)),
+    lastModified: DIRECTORY_UPDATED,
+    changeFrequency: 'daily',
+    priority: 0.85,
+  }));
+
+  return [...staticRoutes, ...indexRoutes, ...blogRoutes, ...stockRoutes];
 }

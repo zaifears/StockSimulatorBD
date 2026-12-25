@@ -105,11 +105,11 @@ export default function StockGrid({ initialStocks }: { initialStocks: DseStock[]
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
           <input
             type="text"
-            aria-label="Search stocks by symbol or name" // Added for accessibility
-            placeholder="Search symbol or name (e.g. GP)..."
+            aria-label="Search stocks by symbol or name"
+            placeholder="Search symbol or name (e.g. GP)"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-12 pr-6 py-4 rounded-2xl bg-white dark:bg-[#1A1F26] border border-gray-200 dark:border-gray-700 shadow-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-lg"
+            className="w-full pl-12 pr-4 sm:pr-6 py-3.5 sm:py-4 rounded-2xl bg-white dark:bg-[#1A1F26] border border-gray-200 dark:border-gray-700 shadow-lg focus:ring-2 focus:ring-blue-500 outline-none transition-colors text-base sm:text-lg"
           />
         </div>
 

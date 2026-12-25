@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { TrendingUp, TrendingDown, Activity, BarChart3, Layers, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import Link from 'next/link';
+import { BarChart3, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { fetchVpsWithFallback } from '@/lib/vpsClient';
+import { indexHref, parseDseIndexCode } from '@/lib/dseIndices';
 
 interface IndexItem {
   key: string;
@@ -40,9 +42,11 @@ interface MarketOverviewData {
 
 interface Props {
   onSelectStock?: (symbol: string) => void;
+  /** When true, renders only the 3 benchmark index cards (without the breadth card). */
+  compact?: boolean;
 }
 
-export default function MarketOverviewBanner({ onSelectStock }: Props) {
+export default function MarketOverviewBanner({ onSelectStock: _onSelectStock, compact = false }: Props) {
   const [data, setData] = useState<MarketOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -88,56 +92,57 @@ export default function MarketOverviewBanner({ onSelectStock }: Props) {
 
   if (loading && !data) {
     return (
-      <div className="pt-2 pb-4 px-3.5 sm:px-0 space-y-2.5 sm:space-y-3" aria-hidden="true">
+      <div className={`pt-2 ${compact ? 'pb-2' : 'pb-4'} px-3.5 sm:px-0 space-y-2.5 sm:space-y-3`} aria-hidden="true">
         {/* Index cards skeleton matching loaded card heights */}
         <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-[68px] sm:h-[88px] rounded-xl sm:rounded-2xl bg-gray-100 dark:bg-[#161B22] animate-pulse border border-gray-200/60 dark:border-gray-800"
+              className="h-[68px] sm:h-[88px] rounded-xl sm:rounded-2xl bg-gray-100 dark:bg-[#161B22] animate-pulse motion-reduce:animate-none border border-gray-200/60 dark:border-gray-800"
             />
           ))}
         </div>
         {/* Market Breadth & Liquidity skeleton to prevent CLS when overview resolves */}
-        <div className="h-[126px] sm:h-[108px] rounded-xl sm:rounded-2xl bg-white dark:bg-[#161B22] border border-gray-200/80 dark:border-gray-800 p-3 sm:p-4 animate-pulse flex flex-col justify-between">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="h-3.5 w-36 rounded bg-gray-200/80 dark:bg-gray-800" />
-            <div className="h-3.5 w-48 rounded bg-gray-100 dark:bg-gray-800/70" />
+        {!compact && (
+          <div className="h-[126px] sm:h-[108px] rounded-xl sm:rounded-2xl bg-white dark:bg-[#161B22] border border-gray-200/80 dark:border-gray-800 p-3 sm:p-4 animate-pulse motion-reduce:animate-none flex flex-col justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="h-3.5 w-36 rounded bg-gray-200/80 dark:bg-gray-800" />
+              <div className="h-3.5 w-48 rounded bg-gray-100 dark:bg-gray-800/70" />
+            </div>
+            <div className="w-full h-2 sm:h-2.5 rounded-full bg-gray-200/80 dark:bg-gray-800" />
+            <div className="pt-2 border-t border-gray-100 dark:border-gray-800/80 flex items-center justify-between">
+              <div className="h-3 w-44 rounded bg-gray-100 dark:bg-gray-800/70" />
+              <div className="h-3 w-16 rounded bg-gray-100 dark:bg-gray-800/70" />
+            </div>
           </div>
-          <div className="w-full h-2 sm:h-2.5 rounded-full bg-gray-200/80 dark:bg-gray-800" />
-          <div className="pt-2 border-t border-gray-100 dark:border-gray-800/80 flex items-center justify-between">
-            <div className="h-3 w-44 rounded bg-gray-100 dark:bg-gray-800/70" />
-            <div className="h-3 w-16 rounded bg-gray-100 dark:bg-gray-800/70" />
-          </div>
-        </div>
+        )}
       </div>
     );
   }
 
-  if (indices.length === 0 && !breadth) return null;
+  if (indices.length === 0 && (compact || !breadth)) return null;
 
   return (
-    <div className="pt-2 pb-4 px-3.5 sm:px-0 space-y-2.5 sm:space-y-3">
-      {/* ── 1. Benchmark DSE Indices Cards ─────────────────────────────────── */}
+    <div className={`pt-2 ${compact ? 'pb-2' : 'pb-4'} px-3.5 sm:px-0 space-y-2.5 sm:space-y-3`}>
+      {/* ── 1. Benchmark DSE Indices Cards (clickable to /indices/[code]) ──── */}
       <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
         {indices.map((idx) => {
           const isUp = idx.change > 0;
           const isDown = idx.change < 0;
           const sign = isUp ? '+' : '';
+          const parsedCode = parseDseIndexCode(idx.key);
+          const cardClass = `block p-2 sm:p-3.5 rounded-xl sm:rounded-2xl border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 ${
+            isUp
+              ? 'bg-gradient-to-br from-emerald-500/[0.04] to-transparent border-emerald-500/20 dark:border-emerald-500/15 hover:border-emerald-500/50'
+              : isDown
+                ? 'bg-gradient-to-br from-rose-500/[0.04] to-transparent border-rose-500/20 dark:border-rose-500/15 hover:border-rose-500/50'
+                : 'bg-white dark:bg-[#161B22] border-gray-200/80 dark:border-gray-800 hover:border-blue-400/50'
+          }`;
 
-          return (
-            <div
-              key={idx.key}
-              className={`p-2 sm:p-3.5 rounded-xl sm:rounded-2xl border transition-all duration-200 ${
-                isUp
-                  ? 'bg-gradient-to-br from-emerald-500/[0.04] to-transparent border-emerald-500/20 dark:border-emerald-500/15'
-                  : isDown
-                    ? 'bg-gradient-to-br from-rose-500/[0.04] to-transparent border-rose-500/20 dark:border-rose-500/15'
-                    : 'bg-white dark:bg-[#161B22] border-gray-200/80 dark:border-gray-800'
-              }`}
-            >
+          const cardInner = (
+            <>
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] sm:text-xs font-black tracking-wider text-gray-500 dark:text-gray-400 uppercase truncate">
+                <span className="text-[11px] sm:text-xs font-extrabold text-gray-500 dark:text-gray-400 truncate">
                   {idx.key}
                 </span>
                 <span
@@ -171,19 +176,39 @@ export default function MarketOverviewBanner({ onSelectStock }: Props) {
                   {sign}{idx.change?.toFixed(1)}
                 </span>
               </div>
+            </>
+          );
+
+          if (parsedCode) {
+            return (
+              <Link
+                key={idx.key}
+                href={indexHref(parsedCode)}
+                title={`View ${parsedCode} historical chart`}
+                aria-label={`${parsedCode} index: ${idx.value?.toFixed(1)}, ${sign}${idx.percent?.toFixed(2)}%. View historical chart`}
+                className={cardClass}
+              >
+                {cardInner}
+              </Link>
+            );
+          }
+
+          return (
+            <div key={idx.key} className={cardClass}>
+              {cardInner}
             </div>
           );
         })}
       </div>
 
       {/* ── 2. Market Breadth Bar & Liquidity Summary ──────────────────────── */}
-      {breadth && (
+      {!compact && breadth && (
         <div className="bg-white dark:bg-[#161B22] border border-gray-200/80 dark:border-gray-800 rounded-xl sm:rounded-2xl p-3 sm:p-4 shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 pb-2 sm:pb-2.5">
             <div className="flex items-center gap-1.5 sm:gap-2">
               <BarChart3 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-500 shrink-0" />
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
-                Market Breadth
+              <span className="text-xs font-bold text-gray-700 dark:text-gray-300">
+                Market breadth
               </span>
               <span className="text-[10px] sm:text-[11px] font-mono font-medium text-gray-400">
                 ({breadth.traded || totalBreadth} issues active)
@@ -210,17 +235,17 @@ export default function MarketOverviewBanner({ onSelectStock }: Props) {
           <div className="w-full h-2 sm:h-2.5 rounded-full overflow-hidden flex bg-gray-100 dark:bg-gray-800">
             <div
               style={{ width: `${advPct}%` }}
-              className="bg-emerald-500 transition-all duration-500"
+              className="bg-emerald-500"
               title={`Advancing: ${breadth.advanced} (${advPct}%)`}
             />
             <div
               style={{ width: `${uncPct}%` }}
-              className="bg-amber-400 dark:bg-amber-500 transition-all duration-500"
+              className="bg-amber-400 dark:bg-amber-500"
               title={`Unchanged: ${breadth.unchanged} (${uncPct}%)`}
             />
             <div
               style={{ width: `${decPct}%` }}
-              className="bg-rose-500 transition-all duration-500"
+              className="bg-rose-500"
               title={`Declining: ${breadth.declined} (${decPct}%)`}
             />
           </div>
