@@ -87,7 +87,7 @@ export const DSE_COMPANY_NAMES: Record<string, string> = {
   "BEXIMCO": "Bangladesh Export Import Company Ltd.",
   "BGIC": "Bangladesh General Insurance Company PLC.",
   "BIFC": "Bangladesh Industrial Fin. Co. Ltd.",
-  "BNICL": "Bangladesh National Insurance Company Limited",
+  "BNIPLC": "Bangladesh National Insurance PLC",
   "BPML": "Bashundhara Paper Mills Limited",
   "BPPL": "Baraka Patenga Power Limited",
   "BRACBANK": "BRAC Bank PLC.",
@@ -402,7 +402,6 @@ export const DSE_COMPANY_NAMES: Record<string, string> = {
   "SEB1PBOND": "Southeast Bank 1st Perpetual Bond",
   "SEMLFBSLGF": "SEML FBLSL Growth Fund",
   "SEMLIBBLSF": "SEML IBBL Shariah Fund",
-  "SEMLLECMF": "SEML Lecture Equity Management Fund",
   "SHAHJABANK": "Shahjalal Islami Bank PLC.",
   "SHARPIND": "Sharp Industries PLC",
   "SHASHADNIM": "Shasha Denims PLC.",
@@ -430,13 +429,11 @@ export const DSE_COMPANY_NAMES: Record<string, string> = {
   "SQUARETEXT": "Square Textiles PLC.",
   "SQURPHARMA": "Square Pharmaceuticals PLC.",
   "SSSTEEL": "S. S. Steel Limited",
-  "STANBANK": "Standard Bank Limited",
   "STANCERAM": "Standard Ceramic Industries Ltd.",
   "STANDARINS": "Standard Insurance PLC.",
   "STANDBANKL": "Standard Islami Bank PLC.",
   "STYLECRAFT": "Stylecraft Limited",
   "SUMITPOWER": "Summit Power Limited",
-  "SUMMIT": "Summit Power Limited",
   "SUNLIFEINS": "Sunlife Insurance Company Limited",
 
   // T
@@ -539,6 +536,8 @@ export const COMMON_SEARCH_ALIASES: Record<string, string[]> = {
   sebl: ['SOUTHEASTB'],
   obl: ['ONEBANKLTD'],
   mtbl: ['MUTUALTRUST'],
+  bnicl: ['BNIPLC'],
+  stanbank: ['STANDBANKL'],
   exim: ['EXIMBANK'],
 };
 

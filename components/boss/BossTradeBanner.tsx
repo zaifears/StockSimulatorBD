@@ -18,21 +18,29 @@ interface Props {
 const DISMISS_KEY = (uid: string) => `ssbd_boss_trade_banner_dismissed_${uid}`;
 const DISMISS_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
-export default function BossTradeBanner({ isBoss, uid, portfolioLength }: Props) {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    if (isBoss || !uid || typeof window === 'undefined') return;
-
+function shouldShowBossBanner(isBoss: boolean, uid: string | undefined): boolean {
+  if (isBoss || !uid || typeof window === 'undefined') return false;
+  try {
     const raw = localStorage.getItem(DISMISS_KEY(uid));
     if (raw) {
       const dismissedAt = parseInt(raw, 10);
       if (!isNaN(dismissedAt) && Date.now() - dismissedAt < DISMISS_DURATION_MS) {
-        return; // still within cooldown
+        return false; // still within cooldown
       }
     }
+    return true;
+  } catch {
+    return true;
+  }
+}
 
-    setVisible(true);
+export default function BossTradeBanner({ isBoss, uid, portfolioLength }: Props) {
+  // Mounted exclusively inside client-gated AppShell (after auth resolves),
+  // so reading localStorage synchronously avoids a post-paint layout shift.
+  const [visible, setVisible] = useState<boolean>(() => shouldShowBossBanner(isBoss, uid));
+
+  useEffect(() => {
+    setVisible(shouldShowBossBanner(isBoss, uid));
   }, [isBoss, uid]);
 
   const dismiss = () => {

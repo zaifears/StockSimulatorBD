@@ -653,3 +653,18 @@ a:focus-visible {
     --sn-price: #93c5fd;
   }
 }
+
+/* Defer layout/paint for off-screen mobile market cards (applied only below the
+   initial fold in app/trade/page.tsx). Paired with contain-intrinsic-block-size
+   so scrollbar geometry stays stable; falls back to CSS containment on older
+   browsers without content-visibility support. */
+.deferred-market-card {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 10.5rem;
+}
+
+@supports not (content-visibility: auto) {
+  .deferred-market-card {
+    contain: layout style paint;
+  }
+}

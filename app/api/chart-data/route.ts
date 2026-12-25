@@ -34,10 +34,16 @@ function buildChartScrapeUrl(symbol: string): string {
  * Direct fallback parser for DSE's Next.js RSC flight payload on dsebd.org/company/<SYMBOL>.
  * Mirrors api/dse_chart.py so /api/chart-data still succeeds even when the VPS scraper is down.
  */
-async function fetchChartDirectFromDse(symbol: string): Promise<ChartCandle[]> {
+interface DirectFetchResult {
+  candles: ChartCandle[];
+  upstreamFailed: boolean;
+}
+
+async function fetchChartDirectFromDse(symbol: string): Promise<DirectFetchResult> {
   const baseUrls = ['https://www.dsebd.org/company', 'https://dsebd.org/company'];
   const nextFRe = /self\.__next_f\.push\(\[1,\s*"([\s\S]*?)"\]\)/g;
   const candleRe = /\[\{"t":[^\]]*?"date":"\d{4}-\d{2}-\d{2}"[^\]]*?\}\]/;
+  let sawCleanResponse = false;
 
   for (const baseUrl of baseUrls) {
     try {
@@ -48,7 +54,12 @@ async function fetchChartDirectFromDse(symbol: string): Promise<ChartCandle[]> {
         },
         signal: AbortSignal.timeout(12000),
       });
+      if (res.status === 404) {
+        sawCleanResponse = true;
+        continue;
+      }
       if (!res.ok) continue;
+      sawCleanResponse = true;
       const html = await res.text();
 
       let rawCandles: Array<Record<string, unknown>> | null = null;
@@ -98,13 +109,13 @@ async function fetchChartDirectFromDse(symbol: string): Promise<ChartCandle[]> {
         candles.push({ date, open, high, low, close, volume });
       }
 
-      if (candles.length > 0) return candles;
+      if (candles.length > 0) return { candles, upstreamFailed: false };
     } catch {
       // Try next host
     }
   }
 
-  return [];
+  return { candles: [], upstreamFailed: !sawCleanResponse };
 }
 
 // Daily OHLCV candles only change once per trading day, so edge + browser caching can be generous.
@@ -119,8 +130,9 @@ export async function GET(request: Request) {
   const symbol = new URL(request.url).searchParams.get('symbol')?.trim().toUpperCase();
   if (!symbol) return NextResponse.json({ error: 'Symbol required' }, { status: 400 });
 
-  // 🔒 SEC-004: Strictly validate ticker format and verify presence in authoritative DSE roster
-  if (!/^[A-Z0-9&-]{1,20}$/.test(symbol) || !(symbol in DSE_COMPANY_NAMES)) {
+  // 🔒 SEC-004: Strictly validate ticker format (matches lib/dseStocks.ts, including e.g. AMCL(PRAN))
+  // and verify presence in authoritative DSE roster
+  if (!/^[A-Z0-9().&-]{1,20}$/.test(symbol) || !(symbol in DSE_COMPANY_NAMES)) {
     return NextResponse.json({ error: 'Invalid or unrecognized DSE stock symbol' }, { status: 400 });
   }
 
@@ -155,6 +167,7 @@ export async function GET(request: Request) {
 
     try {
       let freshChartData: unknown[] = [];
+      let vpsUpstreamFailed = false;
 
       // 1. Primary: VPS Python scraper
       try {
@@ -168,18 +181,43 @@ export async function GET(request: Request) {
           if (Array.isArray(parsed) && parsed.length > 0) {
             freshChartData = parsed;
           }
+        } else if (pythonRes.status >= 500) {
+          vpsUpstreamFailed = true;
         }
       } catch (vpsErr: any) {
+        vpsUpstreamFailed = true;
         console.warn(`[Gatekeeper] VPS chart scrape failed for ${symbol}: ${vpsErr.message}`);
       }
 
       // 2. Secondary fallback: direct DSE scrape from Next.js server
+      let directUpstreamFailed = false;
       if (freshChartData.length === 0) {
-        freshChartData = await fetchChartDirectFromDse(symbol);
+        const direct = await fetchChartDirectFromDse(symbol);
+        freshChartData = direct.candles;
+        directUpstreamFailed = direct.upstreamFailed;
       }
 
       if (freshChartData.length === 0) {
-        throw new Error('No historical candle data returned by VPS or DSE direct fallback');
+        await docRef.set({ isScraping: false, lockTime: 0 }, { merge: true }).catch(() => {});
+        if (cachedChartData) {
+          console.warn(
+            `[Gatekeeper] Fresh scrape returned empty for ${symbol}; returning cached chart data.`
+          );
+          return NextResponse.json(cachedChartData, { headers: CHART_CACHE_HEADERS });
+        }
+        // If both upstreams answered cleanly (e.g. 404 / no chart candles for a thinly traded or delisted symbol),
+        // return 404 rather than logging a 500 server error.
+        if (!vpsUpstreamFailed && !directUpstreamFailed) {
+          return NextResponse.json(
+            { error: 'No historical chart data available for this symbol' },
+            { status: 404, headers: { 'Cache-Control': 'public, max-age=300, s-maxage=1800' } }
+          );
+        }
+        console.error(`[Gatekeeper] Upstream chart fetch failed for ${symbol}`);
+        return NextResponse.json(
+          { error: 'Chart data upstream temporarily unavailable' },
+          { status: 502 }
+        );
       }
 
       await docRef.set({

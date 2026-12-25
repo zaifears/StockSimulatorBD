@@ -216,12 +216,41 @@ export async function GET(req: NextRequest) {
     const statusQuery = searchParams.get('status')?.trim();
     if (statusQuery || pendingOnly === 'true') {
       const targetStatus = statusQuery || (pendingOnly === 'true' ? 'pending' : null);
-      let queryRef: FirebaseFirestore.Query = db.collection('boss_requests');
+      const toCreatedAtMs = (val: unknown): number => {
+        if (!val) return 0;
+        if (typeof val === 'number') return val;
+        if (typeof val === 'string') {
+          const t = Date.parse(val);
+          return Number.isNaN(t) ? 0 : t;
+        }
+        if (typeof val === 'object') {
+          const obj = val as { toMillis?: () => number; _seconds?: number; seconds?: number };
+          if (typeof obj.toMillis === 'function') return obj.toMillis();
+          if (typeof obj._seconds === 'number') return obj._seconds * 1000;
+          if (typeof obj.seconds === 'number') return obj.seconds * 1000;
+        }
+        return 0;
+      };
+
       if (targetStatus && targetStatus !== 'all' && targetStatus !== 'manual') {
-        queryRef = queryRef.where('status', '==', targetStatus);
+        // Filter on a single field and sort in memory — avoids requiring a
+        // Firestore composite index on (status, createdAt).
+        const snap = await db
+          .collection('boss_requests')
+          .where('status', '==', targetStatus)
+          .get();
+        const requests = snap.docs
+          .map<Record<string, unknown> & { id: string }>((d) => ({ ...d.data(), id: d.id }))
+          .sort((a, b) => toCreatedAtMs(b.createdAt) - toCreatedAtMs(a.createdAt))
+          .slice(0, 50);
+        return NextResponse.json({ success: true, requests });
       }
-      queryRef = queryRef.orderBy('createdAt', 'desc').limit(50);
-      const snap = await queryRef.get();
+
+      const snap = await db
+        .collection('boss_requests')
+        .orderBy('createdAt', 'desc')
+        .limit(50)
+        .get();
       const requests = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       return NextResponse.json({ success: true, requests });
     }

@@ -206,6 +206,11 @@ function MarketScreen() {
     [modal, resetTransaction]
   );
 
+  const onMarketRowClosedClick = useCallback(
+    (_sym: string, type: 'buy' | 'sell') => handleOpenMarketClosed(`market_row_${type}`),
+    [handleOpenMarketClosed]
+  );
+
   return (
     <div className="max-w-7xl mx-auto px-0 sm:px-6 lg:px-8">
       {/* ── Official Real-time DSE Indices, Breadth & Liquidity Strip ── */}
@@ -237,7 +242,7 @@ function MarketScreen() {
         {isPending && <p className="text-[11px] text-blue-500 font-semibold mt-1">Searching…</p>}
       </div>
 
-      {sortedSectors.length > 0 && (
+      {sortedSectors.length > 0 ? (
         <div className="pb-3 -mt-1 px-3.5 sm:px-0">
           <ScrollableHorizontal
             scrollAmount={200}
@@ -279,7 +284,19 @@ function MarketScreen() {
             ))}
           </ScrollableHorizontal>
         </div>
-      )}
+      ) : simulatorLoading ? (
+        <div className="pb-3 -mt-1 px-3.5 sm:px-0" aria-hidden="true">
+          <div className="flex items-center gap-2 overflow-hidden">
+            {[44, 72, 96, 84, 104, 68].map((w, i) => (
+              <div
+                key={i}
+                style={{ width: `${w}px` }}
+                className="shrink-0 h-[30px] rounded-full bg-gray-200/70 dark:bg-[#161B22] border border-gray-200/60 dark:border-gray-800 animate-pulse"
+              />
+            ))}
+          </div>
+        </div>
+      ) : null}
 
 
       {/* Off-hours Market Schedule banner */}
@@ -372,14 +389,15 @@ function MarketScreen() {
 
           {/* Mobile Standalone Cards with Grey Resting Zones */}
           <div className="md:hidden space-y-3 px-3.5 sm:px-0">
-            {visibleStocks.map((stock) => (
+            {visibleStocks.map((stock, idx) => (
               <MarketRow
                 key={stock.symbol}
                 stock={stock}
                 portfolioItem={portfolioBySymbol.get(stock.symbol)}
                 marketOpen={marketOpen}
                 onTrade={onTrade}
-                onMarketClosedClick={(sym, type) => handleOpenMarketClosed(`market_row_${type}`)}
+                onMarketClosedClick={onMarketRowClosedClick}
+                deferRender={idx >= 6}
               />
             ))}
 

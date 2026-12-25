@@ -12,25 +12,30 @@ interface MarketClosedBannerProps {
 const STORAGE_KEY = 'ssbd_market_closed_banner_dismissed';
 const REMINDER_KEY = 'ssbd_market_reminder_set';
 
+function readSessionFlag(key: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return Boolean(sessionStorage.getItem(key));
+  } catch {
+    return false;
+  }
+}
+
 export default function MarketClosedBanner({ onOpenModal, holidays = [] }: MarketClosedBannerProps) {
-  const [isDismissed, setIsDismissed] = useState<boolean>(true);
-  const [hasReminder, setHasReminder] = useState<boolean>(false);
+  // Mounted exclusively inside client-gated AppShell; reading sessionStorage
+  // synchronously on first mount prevents a post-paint CLS jump above the board.
+  const [isDismissed, setIsDismissed] = useState<boolean>(() => readSessionFlag(STORAGE_KEY));
+  const [hasReminder, setHasReminder] = useState<boolean>(() =>
+    typeof window !== 'undefined' && (() => {
+      try {
+        return sessionStorage.getItem(REMINDER_KEY) === 'true';
+      } catch {
+        return false;
+      }
+    })()
+  );
 
-  // Read dismissal state & reminder state on mount
   useEffect(() => {
-    try {
-      const dismissed = sessionStorage.getItem(STORAGE_KEY);
-      if (!dismissed) {
-        setIsDismissed(false);
-      }
-      const reminderSet = sessionStorage.getItem(REMINDER_KEY);
-      if (reminderSet === 'true') {
-        setHasReminder(true);
-      }
-    } catch {
-      setIsDismissed(false);
-    }
-
     const handleReminderUpdated = () => {
       try {
         const reminderSet = sessionStorage.getItem(REMINDER_KEY);

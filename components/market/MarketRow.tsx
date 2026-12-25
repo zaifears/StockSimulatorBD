@@ -36,14 +36,17 @@ interface Props {
   marketOpen: boolean;
   onTrade: (symbol: string, type: 'buy' | 'sell') => void;
   onMarketClosedClick?: (symbol: string, type: 'buy' | 'sell') => void;
+  /** Apply CSS content-visibility: auto for below-the-fold cards to reduce layout/paint work. */
+  deferRender?: boolean;
 }
 
-export default function MarketRow({
+const MarketRow = React.memo(function MarketRow({
   stock,
   portfolioItem,
   marketOpen,
   onTrade,
   onMarketClosedClick,
+  deferRender = false,
 }: Props) {
   const router = useRouter();
   const isTraded = stock.traded !== false;
@@ -80,7 +83,7 @@ export default function MarketRow({
           handleNavigate();
         }
       }}
-      className="bg-white dark:bg-[#161B22] border border-gray-200/80 dark:border-gray-800/80 rounded-2xl p-3.5 sm:p-4 shadow-xs hover:border-blue-400/40 dark:hover:border-blue-500/30 transition-all cursor-pointer select-none"
+      className={`bg-white dark:bg-[#161B22] border border-gray-200/80 dark:border-gray-800/80 rounded-2xl p-3.5 sm:p-4 shadow-xs hover:border-blue-400/40 dark:hover:border-blue-500/30 transition-all cursor-pointer select-none${deferRender ? ' deferred-market-card' : ''}`}
     >
       {/* Top section: Left metrics & Right price/pill */}
       <div className="flex items-start justify-between gap-2">
@@ -253,4 +256,6 @@ export default function MarketRow({
       </div>
     </div>
   );
-}
+});
+
+export default MarketRow;

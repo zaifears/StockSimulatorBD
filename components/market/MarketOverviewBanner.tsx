@@ -88,11 +88,27 @@ export default function MarketOverviewBanner({ onSelectStock }: Props) {
 
   if (loading && !data) {
     return (
-      <div className="pt-2 pb-3 px-3.5 sm:px-0">
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="pt-2 pb-4 px-3.5 sm:px-0 space-y-2.5 sm:space-y-3" aria-hidden="true">
+        {/* Index cards skeleton matching loaded card heights */}
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-16 sm:h-20 rounded-xl sm:rounded-2xl bg-gray-100 dark:bg-[#161B22] animate-pulse border border-gray-200/60 dark:border-gray-800" />
+            <div
+              key={i}
+              className="h-[68px] sm:h-[88px] rounded-xl sm:rounded-2xl bg-gray-100 dark:bg-[#161B22] animate-pulse border border-gray-200/60 dark:border-gray-800"
+            />
           ))}
+        </div>
+        {/* Market Breadth & Liquidity skeleton to prevent CLS when overview resolves */}
+        <div className="h-[126px] sm:h-[108px] rounded-xl sm:rounded-2xl bg-white dark:bg-[#161B22] border border-gray-200/80 dark:border-gray-800 p-3 sm:p-4 animate-pulse flex flex-col justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="h-3.5 w-36 rounded bg-gray-200/80 dark:bg-gray-800" />
+            <div className="h-3.5 w-48 rounded bg-gray-100 dark:bg-gray-800/70" />
+          </div>
+          <div className="w-full h-2 sm:h-2.5 rounded-full bg-gray-200/80 dark:bg-gray-800" />
+          <div className="pt-2 border-t border-gray-100 dark:border-gray-800/80 flex items-center justify-between">
+            <div className="h-3 w-44 rounded bg-gray-100 dark:bg-gray-800/70" />
+            <div className="h-3 w-16 rounded bg-gray-100 dark:bg-gray-800/70" />
+          </div>
         </div>
       </div>
     );
