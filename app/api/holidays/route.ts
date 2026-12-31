@@ -3,8 +3,8 @@ import { getHolidayDetails } from '@/lib/bangladeshHolidays';
 
 /**
  * Bangladesh Stock Exchange Holiday API
- * Primary: Google Calendar API (Bangladesh Public Holidays)
- * Fallback: Local comprehensive dataset
+ * Google Calendar API (Bangladesh Public Holidays) merged with the local dataset,
+ * which the trade API enforces; local dataset alone if Google fails.
  * 
  * Google Calendar ID for Bangladesh: en.bd#holiday@group.v.calendar.google.com
  */
@@ -72,6 +72,15 @@ async function fetchFromGoogleCalendar(year: number): Promise<Holiday[]> {
     }));
 }
 
+function getLocalHolidays(year: number): Holiday[] {
+  return getHolidayDetails(year).map((h) => ({
+    date: h.date,
+    name: h.name,
+    type: 'public' as const,
+    source: 'local' as const,
+  }));
+}
+
 /**
  * GET /api/holidays?year=2026
  * Returns Bangladesh public holidays for the specified year
@@ -86,19 +95,17 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     try {
       // Primary: Fetch from Google Calendar API
-      holidays = await fetchFromGoogleCalendar(year);
+      const googleHolidays = await fetchFromGoogleCalendar(year);
+      // Add local dates Google lacks (e.g. bank holidays), so the browser never
+      // shows the market open on a day the trade API's calendar has closed.
+      const googleDates = new Set(googleHolidays.map((h) => h.date));
+      holidays = [...googleHolidays, ...getLocalHolidays(year).filter((h) => !googleDates.has(h.date))];
       source = 'google-calendar-api';
-      console.log(`✅ Fetched ${holidays.length} public holidays for BD ${year} from Google Calendar`);
+      console.log(`✅ Fetched ${googleHolidays.length} public holidays for BD ${year} from Google Calendar`);
     } catch (apiError) {
       // Fallback: Use local comprehensive dataset
       console.warn(`⚠️ Google Calendar API failed, using local fallback for ${year}:`, apiError);
-      const localHolidays = getHolidayDetails(year);
-      holidays = localHolidays.map(h => ({ 
-        date: h.date, 
-        name: h.name, 
-        type: 'public' as const,
-        source: 'local' as const 
-      }));
+      holidays = getLocalHolidays(year);
       source = 'local-fallback';
     }
 

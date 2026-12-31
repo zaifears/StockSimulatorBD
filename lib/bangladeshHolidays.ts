@@ -129,21 +129,23 @@ const BD_HOLIDAYS: Record<number, Holiday[]> = {
     { date: '2026-10-22', name: 'Durga Puja Holiday', localName: 'দুর্গাপূজা ছুটি', type: 'religious' },
     { date: '2026-12-16', name: 'Victory Day', localName: 'বিজয় দিবস', type: 'national' },
     { date: '2026-12-25', name: 'Christmas', localName: 'বড়দিন', type: 'religious' },
+    // Not in the Google calendar feed. DSE's own feed reported Closed after 10:00
+    // that day; without this entry the site treated the market as open.
+    { date: '2026-12-31', name: 'Bank Holiday', localName: 'ব্যাংক হলিডে', type: 'national' },
   ],
   2027: [
     { date: '2027-02-21', name: 'Language Martyrs Day', localName: 'শহীদ দিবস', type: 'national' },
     { date: '2027-03-09', name: 'Eid ul-Fitr', localName: 'ঈদুল ফিতর', type: 'islamic' },
     { date: '2027-03-10', name: 'Eid ul-Fitr Holiday', localName: 'ঈদুল ফিতর ছুটি', type: 'islamic' },
-    { date: '2027-03-17', name: 'Sheikh Mujibur Rahman Birthday', localName: 'জাতির পিতার জন্মদিন', type: 'national' },
     { date: '2027-03-26', name: 'Independence Day', localName: 'স্বাধীনতা দিবস', type: 'national' },
     { date: '2027-04-14', name: 'Bengali New Year', localName: 'পহেলা বৈশাখ', type: 'national' },
     { date: '2027-05-01', name: 'May Day', localName: 'মে দিবস', type: 'national' },
     { date: '2027-05-16', name: 'Eid ul-Adha', localName: 'ঈদুল আযহা', type: 'islamic' },
     { date: '2027-05-17', name: 'Eid ul-Adha Holiday', localName: 'ঈদুল আযহা ছুটি', type: 'islamic' },
     { date: '2027-05-20', name: 'Buddha Purnima', localName: 'বুদ্ধ পূর্ণিমা', type: 'religious' },
-    { date: '2027-06-15', name: 'Ashura', localName: 'আশুরা', type: 'islamic' },
+    // Google Calendar's date (was 2027-06-15). Moon-dependent: confirm against DSE's 2027 calendar.
+    { date: '2027-06-16', name: 'Ashura', localName: 'আশুরা', type: 'islamic' },
     { date: '2027-08-14', name: 'Eid-e-Milad-un-Nabi', localName: 'ঈদে মিলাদুন্নবী', type: 'islamic' },
-    { date: '2027-08-15', name: 'National Mourning Day', localName: 'জাতীয় শোক দিবস', type: 'national' },
     { date: '2027-08-25', name: 'Janmashtami', localName: 'জন্মাষ্টমী', type: 'religious' },
     { date: '2027-10-09', name: 'Durga Puja', localName: 'দুর্গাপূজা', type: 'religious' },
     { date: '2027-12-16', name: 'Victory Day', localName: 'বিজয় দিবস', type: 'national' },
